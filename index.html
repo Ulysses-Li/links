@@ -5,73 +5,149 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Louis Li｜數位名片</title>
   <style>
+    /* =============================
+       基礎設定
+    ============================= */
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
+    :root {
+      --bg-main: #eef7ff;
+      --bg-card: rgba(255, 255, 255, 0.78);
+      --text-main: #102033;
+      --text-muted: #5f7187;
+      --primary: #0ea5e9;
+      --primary-dark: #0369a1;
+      --accent: #22c55e;
+      --line: rgba(14, 165, 233, 0.18);
+      --shadow: 0 28px 90px rgba(2, 132, 199, 0.18);
+    }
+
     body {
       min-height: 100vh;
       font-family: "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
-      background: linear-gradient(135deg, #0f172a, #1e293b 45%, #334155);
-      color: #f8fafc;
+      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 28px;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.38), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(34, 197, 94, 0.24), transparent 28%),
+        linear-gradient(135deg, #f8fcff 0%, #eaf6ff 45%, #eefdf6 100%);
+    }
+
+    /* 背景科技線條 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.08) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, black, transparent 90%);
     }
 
     .card {
+      position: relative;
       width: 100%;
-      max-width: 430px;
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 28px;
+      max-width: 460px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 32px;
       overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
-      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 32px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.55), rgba(34, 197, 94, 0.35), rgba(255,255,255,0.7));
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
     }
 
     .hero {
-      padding: 34px 28px 24px;
+      position: relative;
+      padding: 38px 30px 26px;
       text-align: center;
-      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.35), transparent 52%);
+      background:
+        radial-gradient(circle at top, rgba(14, 165, 233, 0.2), transparent 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.32));
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 18px;
+      border-radius: 999px;
+      color: var(--primary-dark);
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.9);
     }
 
     .avatar {
-      width: 112px;
-      height: 112px;
+      width: 116px;
+      height: 116px;
       margin: 0 auto 18px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.95), rgba(224, 242, 254, 0.95)),
+        linear-gradient(135deg, var(--primary), var(--accent));
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 42px;
-      font-weight: 800;
-      color: #0f172a;
-      border: 4px solid rgba(255, 255, 255, 0.8);
+      font-size: 40px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      border: 5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 18px 42px rgba(14, 165, 233, 0.24);
     }
 
     .name {
-      font-size: 30px;
-      font-weight: 800;
+      font-size: 32px;
+      font-weight: 900;
       letter-spacing: 0.5px;
       margin-bottom: 8px;
     }
 
     .title {
-      color: #bae6fd;
+      color: var(--primary-dark);
       font-size: 15px;
-      margin-bottom: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
       line-height: 1.7;
     }
 
     .tagline {
-      color: #cbd5e1;
+      color: var(--text-muted);
       font-size: 14px;
-      line-height: 1.8;
+      line-height: 1.85;
+      max-width: 340px;
+      margin: 0 auto;
     }
 
     .content {
@@ -86,26 +162,35 @@
     }
 
     .btn {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
       text-align: center;
       text-decoration: none;
-      color: #0f172a;
-      background: #f8fafc;
+      color: var(--primary-dark);
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(14, 165, 233, 0.14);
       padding: 13px 12px;
       border-radius: 16px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 14px;
-      transition: transform 0.2s ease, background 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
     .btn:hover {
       transform: translateY(-2px);
-      background: #bae6fd;
+      background: #ffffff;
+      box-shadow: 0 12px 26px rgba(14, 165, 233, 0.16);
     }
 
     .btn.primary {
       grid-column: span 2;
-      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      color: white;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      border: none;
+      box-shadow: 0 14px 28px rgba(14, 165, 233, 0.24);
     }
 
     .section {
@@ -113,10 +198,21 @@
     }
 
     .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 900;
       margin-bottom: 12px;
-      color: #7dd3fc;
+      color: var(--primary-dark);
+    }
+
+    .section-title::before {
+      content: "";
+      width: 8px;
+      height: 18px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--primary), var(--accent));
     }
 
     .info-list {
@@ -126,12 +222,13 @@
     }
 
     .info-item {
-      padding: 13px 14px;
+      padding: 14px 15px;
       border-radius: 16px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(14, 165, 233, 0.12);
+      color: #284057;
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .links {
@@ -140,21 +237,39 @@
     }
 
     .link-item {
-      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #164e63;
       text-decoration: none;
-      padding: 13px 14px;
+      padding: 14px 15px;
       border-radius: 16px;
-      background: rgba(14, 165, 233, 0.14);
-      border: 1px solid rgba(125, 211, 252, 0.16);
+      background: rgba(240, 249, 255, 0.82);
+      border: 1px solid rgba(14, 165, 233, 0.16);
       font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .link-item::after {
+      content: "↗";
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    .link-item:hover {
+      transform: translateX(3px);
+      background: #ffffff;
     }
 
     .qr-box {
       margin-top: 22px;
       padding: 18px;
-      border-radius: 20px;
-      background: #f8fafc;
-      color: #0f172a;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(14, 165, 233, 0.14);
+      color: var(--text-main);
       text-align: center;
     }
 
@@ -166,8 +281,9 @@
       grid-template-columns: repeat(5, 1fr);
       gap: 5px;
       padding: 10px;
-      background: #0f172a;
-      border-radius: 14px;
+      background: linear-gradient(135deg, #0f172a, #164e63);
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
     }
 
     .qr-placeholder span {
@@ -176,37 +292,54 @@
     }
 
     .qr-placeholder span:nth-child(2n) {
-      opacity: 0.2;
+      opacity: 0.18;
+    }
+
+    .qr-placeholder span:nth-child(5n) {
+      opacity: 0.45;
     }
 
     .qr-text {
       font-size: 13px;
-      color: #475569;
+      color: var(--text-muted);
       line-height: 1.6;
     }
 
     .footer {
       text-align: center;
-      color: #94a3b8;
+      color: #7890a8;
       font-size: 12px;
       margin-top: 18px;
     }
 
     @media (max-width: 420px) {
       body {
-        padding: 12px;
+        align-items: flex-start;
+        padding: 14px;
       }
 
       .card {
-        border-radius: 24px;
+        border-radius: 26px;
       }
 
       .hero {
-        padding: 30px 20px 22px;
+        padding: 32px 20px 22px;
+      }
+
+      .name {
+        font-size: 29px;
       }
 
       .content {
         padding: 22px 18px 24px;
+      }
+
+      .button-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .btn.primary {
+        grid-column: span 1;
       }
     }
   </style>
@@ -214,17 +347,22 @@
 <body>
   <main class="card">
     <section class="hero">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        CNC・CAM・Nine-9 Tooling
+      </div>
+
       <div class="avatar">LL</div>
       <h1 class="name">Louis Li</h1>
       <p class="title">產品管理部工程師｜CNC / CAM / 刀具應用</p>
-      <p class="tagline">專注於 Nine-9 刀具應用、CNC 加工改善、數位工具開發與技術支援。</p>
+      <p class="tagline">專注於 Nine-9 刀具應用、CNC 加工改善、數位工具開發與現場技術支援。</p>
     </section>
 
     <section class="content">
       <div class="button-grid">
-        <a class="btn primary" href="tel:+886900000000">立即撥打電話</a>
-        <a class="btn" href="mailto:yourmail@example.com">Email</a>
-        <a class="btn" href="https://line.me/ti/p/~yourlineid" target="_blank" rel="noopener">LINE</a>
+        <a class="btn primary" href="tel:+886900000000">📞 立即撥打電話</a>
+        <a class="btn" href="mailto:yourmail@example.com">✉️ Email</a>
+        <a class="btn" href="https://line.me/ti/p/P0eXqNnDh-" target="_blank" rel="noopener">💬 LINE</a>
       </div>
 
       <section class="section">
@@ -238,7 +376,7 @@
       </section>
 
       <section class="section">
-        <h2 class="section-title">連結</h2>
+        <h2 class="section-title">常用連結</h2>
         <div class="links">
           <a class="link-item" href="https://cwli.dev" target="_blank" rel="noopener">個人網站 / 作品集</a>
           <a class="link-item" href="https://github.com/Ulysses-Li" target="_blank" rel="noopener">GitHub</a>
@@ -254,7 +392,7 @@
           <span></span><span></span><span></span><span></span><span></span>
           <span></span><span></span><span></span><span></span><span></span>
         </div>
-        <p class="qr-text">這裡可替換成你的真實 QR Code 圖片。</p>
+        <p class="qr-text">這裡可替換成你的真實 QR Code 圖片，或放你的 bio.cwli.dev 網址 QR。</p>
       </section>
 
       <p class="footer">© 2026 Louis Li. Digital Business Card.</p>
