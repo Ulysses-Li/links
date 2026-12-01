@@ -8,10 +8,10 @@
 
   // 01｜所有等待共用一條播放時鐘；暫停不留下計時器或第二條動畫。
   const CONFIG = {
-    preparation: 550,
-    duration: 1800,
-    stagger: 600,
-    reading: 750,
+    preparation: 450,
+    duration: 1500,
+    stagger: 500,
+    reading: 650,
     groupLabels: { brand: '名片標誌', hello: '姓名與照片', contact: '聯絡方式', expertise: '專長與經驗', links: '網站入口', finale: '游標招呼', footer: '保持聯繫' },
     agents: [
       { label: 'layout', color: '#087eaf' },

@@ -308,7 +308,7 @@ await check('略過與 Escape 還原全部內容、游標選框，收起控制�
   }
 });
 
-await check('分區慢速播放，三秒仍在組裝；最後收起控制並恢復焦點', () => {
+await check('分區組裝約 27 秒，三秒仍在組裝；最後收起控制並恢復焦點', () => {
   for (const compact of [false, true]) {
     const page = boot({ compact });
     page.$('#header-replay').click();
@@ -318,8 +318,8 @@ await check('分區慢速播放，三秒仍在組裝；最後收起控制並恢�
     let elapsed = 0;
     while (page.frames.size && elapsed < 60000) { page.tick(16); elapsed += 16; }
     const duration = page.now();
-    assert.ok(duration >= 30000 && duration <= 48000, '動畫長度 ' + duration + 'ms');
-    if (!compact) assert.ok(Math.abs(duration - 32500) < 32, '桌機應約 32.5 秒');
+    assert.ok(duration >= 25000 && duration <= 40000, '動畫長度 ' + duration + 'ms');
+    if (!compact) assert.ok(Math.abs(duration - 27200) < 32, '桌機應約 27.2 秒');
     assert.equal(page.state(), 'finished');
     readable(page);
     assert.equal(page.$('#assembly-progress').getAttribute('aria-valuenow'), '100');
@@ -350,7 +350,7 @@ await check('上一區完成並留出閱讀時間，才開始下一區；巢狀�
       if (previous) {
         const group = groups.find(node => node.dataset.buildGroup === previous);
         assert.ok(direct(group).every(node => !node.inert), previous + ' 尚未完成就轉場');
-        assert.ok(page.now() - lastCompletion >= 700, '轉場前應保留閱讀時間');
+        assert.ok(page.now() - lastCompletion >= 600, '轉場前應保留閱讀時間');
       }
       if (section === 'contact') {
         assert.ok(direct(groups.find(node => node.dataset.buildGroup === 'hello')).every(node => !node.inert));
@@ -364,18 +364,18 @@ await check('上一區完成並留出閱讀時間，才開始下一區；巢狀�
   assert.equal(countMaximum, page.layers.length, '完成數不能因巢狀節點重複而超出圖層數');
 });
 
-await check('單一元件依序移動、畫選框、漸顯，約 1.8 秒動作可被看清', () => {
+await check('單一元件依序移動、畫選框、漸顯，約 1.5 秒動作仍可被看清', () => {
   const page = boot();
   const first = page.$('.wordmark');
   page.$('#header-replay').click();
-  page.advance(850);
+  page.advance(700);
   assert.equal(first.style.opacity, '0');
   assert.equal(page.$('.assembly-cursor').dataset.phase, 'moving');
-  page.advance(500);
+  page.advance(400);
   assert.equal(first.style.opacity, '0');
   assert.equal(page.$('.assembly-cursor').dataset.phase, 'drawing');
   assert.ok(page.$('.assembly-frame').classList.contains('is-active'));
-  page.advance(600);
+  page.advance(450);
   assert.ok(Number(first.style.opacity) > 0.1 && Number(first.style.opacity) < 0.95, '組裝中應有可觀察的漸顯時間');
   assert.equal(first.inert, true);
   page.advance(400);
