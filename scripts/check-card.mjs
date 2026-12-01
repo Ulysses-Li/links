@@ -11,7 +11,7 @@ const html = await readFile(new URL('index.html', root), 'utf8');
 const source = await readFile(new URL('assembly.js', root), 'utf8');
 
 // 01｜僅提供正式組裝腳本使用的 DOM、事件及可控時鐘。
-function boot({ reduced = false, compact = false, hash = '' } = {}) {
+function boot({ reduced = false, compact = false, hash = '', height = compact ? 568 : 900, layout = null } = {}) {
   let now = 0;
   let sequence = 0;
   const frames = new Map();
@@ -81,8 +81,9 @@ function boot({ reduced = false, compact = false, hash = '' } = {}) {
     node.focus = () => { document.activeElement = node; document.emit('focusin', { target: node }); };
     node.click = () => { node.emit('click'); document.emit('click', { target: node }); };
     node.getBoundingClientRect = () => {
-      const top = all.indexOf(node) * 6 - viewport.scrollY;
-      return { left: 20, top, width: 300, height: 60, right: 320, bottom: top + 60 };
+      const box = node.layout || { left: 20, top: all.indexOf(node) * 6, width: 280, height: 60 };
+      const top = box.top - (box.fixed ? 0 : viewport.scrollY);
+      return { ...box, top, right: box.left + box.width, bottom: top + box.height };
     };
     Object.defineProperty(node, 'innerHTML', { set(value) { node.replaceChildren(); parse(value, node); } });
     if (tagName === 'dialog') {
@@ -120,10 +121,49 @@ function boot({ reduced = false, compact = false, hash = '' } = {}) {
   document.documentElement = document.querySelector('html');
   document.documentElement.scrollHeight = 6000;
   document.activeElement = document.body;
+  // 幾何測試資料獨立於動畫公式：模擬桌面左右構圖與 320×568 手機長橫列。
+  // parent group 包含巢狀內容；正式程式需自行排除 contact，不能依父層框猜測。
+  const shapes = compact ? {
+    brand: [[20, 18, 110, 44], [210, 18, 90, 44]],
+    hello: [[20, 96, 160, 20], [20, 124, 160, 42], [20, 176, 180, 25], [224, 96, 76, 104], [20, 220, 280, 58]],
+    contact: [[20, 300, 135, 49], [165, 300, 135, 49], [20, 358, 135, 49], [165, 358, 135, 49], [20, 417, 280, 50]],
+    expertise: [[20, 530, 280, 65], [20, 625, 280, 90], [20, 745, 280, 90], [20, 865, 280, 90], [20, 985, 280, 90]],
+    links: [[20, 1140, 280, 32], [20, 1190, 280, 54], [20, 1244, 280, 54], [20, 1298, 280, 54]],
+    finale: [[20, 1410, 280, 32], [20, 1460, 280, 220]],
+    footer: [[20, 1730, 280, 25], [20, 1765, 280, 25]]
+  } : {
+    brand: [[60, 28, 120, 44], [1040, 28, 100, 44]],
+    hello: [[60, 142, 450, 22], [60, 188, 450, 96], [60, 301, 450, 30], [850, 165, 268, 310], [60, 352, 490, 56]],
+    contact: [[60, 430, 240, 50], [310, 430, 240, 50], [60, 490, 240, 50], [310, 490, 240, 50], [60, 550, 490, 50]],
+    expertise: [[60, 700, 260, 70], [360, 700, 780, 46], [360, 772, 780, 46], [360, 844, 780, 46], [360, 916, 780, 46]],
+    links: [[60, 1030, 260, 32], [360, 1030, 220, 70], [640, 1030, 220, 70], [920, 1030, 220, 70]],
+    finale: [[60, 1170, 260, 32], [360, 1170, 780, 220]],
+    footer: [[60, 1450, 260, 25], [880, 1450, 260, 25]]
+  };
+  const buildLayers = document.querySelectorAll('[data-build]');
+  const buildGroups = document.querySelectorAll('[data-build-group]');
+  for (const group of buildGroups) {
+    const children = buildLayers.filter(node => node.closest('[data-build-group]') === group);
+    children.forEach((node, index) => {
+      const shape = shapes[group.dataset.buildGroup][index];
+      assert.ok(shape, '幾何資料缺少 ' + group.dataset.buildGroup + ' 節點 ' + index);
+      const [left, top, width, elementHeight] = shape;
+      node.layout = { left, top, width, height: elementHeight };
+    });
+  }
+  document.querySelector('#assembly-dock').layout = { left: 16, top: height - 76, width: compact ? 288 : 470, height: 60, fixed: true };
+  layout?.({ document, layers: buildLayers, groups: buildGroups });
+  for (const group of buildGroups) {
+    const descendants = buildLayers.filter(node => group.contains(node));
+    const top = Math.min(...descendants.map(node => node.layout.top));
+    const bottom = Math.max(...descendants.map(node => node.layout.top + node.layout.height));
+    group.layout = { left: 20, top, width: compact ? 280 : 1120, height: bottom - top };
+  }
+  document.documentElement.scrollHeight = compact ? 1880 : 1600;
   const media = attachEvents({ matches: reduced });
   const mobile = attachEvents({ matches: compact });
   const context = attachEvents({
-    document, location: { hash }, innerWidth: compact ? 390 : 1200, innerHeight: 800,
+    document, location: { hash }, innerWidth: compact ? 320 : 1200, innerHeight: height,
     performance: { now: () => now },
     matchMedia: query => query.includes('prefers-reduced-motion') ? media : mobile,
     requestAnimationFrame(callback) { const id = ++sequence; frames.set(id, callback); return id; },
@@ -137,6 +177,7 @@ function boot({ reduced = false, compact = false, hash = '' } = {}) {
   const layers = document.querySelectorAll('[data-build]');
   return {
     $, document, context, media, layers, frames,
+    now: () => now,
     state: () => document.body.dataset.assemblyState,
     tick(milliseconds = 16) {
       now += milliseconds;
@@ -144,6 +185,7 @@ function boot({ reduced = false, compact = false, hash = '' } = {}) {
       frames.clear();
       callbacks.forEach(callback => callback(now));
     },
+    advance(milliseconds) { for (let remaining = milliseconds; remaining > 0; remaining -= 16) this.tick(Math.min(16, remaining)); },
     key(key, target = document.body, code = key) { return document.emit('keydown', { key, code, target }); }
   };
 }
@@ -180,6 +222,22 @@ await check('HTML 本機依賴、唯一 ID、隱私入口與動態組裝標記',
   for (const className of ['contact-link', 'expertise-card', 'more-link']) {
     const tag = [...app.matchAll(/<(?:a|article)\b[^>]*>/g)].find(match => match[0].includes(className));
     assert.ok(tag?.[0].includes('data-build'), `${className} 缺少組裝標記`);
+  }
+});
+
+await check('主畫面 Logo 使用實際 PNG，manifest 圖示尺寸與啟動範圍一致', async () => {
+  const applePath = html.match(/rel="apple-touch-icon"[^>]*href="([^"?]+)/)?.[1];
+  assert.ok(applePath, '缺少 iPhone 主畫面圖示');
+  const manifestPath = html.match(/rel="manifest"[^>]*href="([^"?]+)/)?.[1];
+  assert.ok(manifestPath, '缺少網頁 App 設定');
+  const manifest = JSON.parse(await readFile(new URL(manifestPath, root), 'utf8'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.display, 'standalone');
+  for (const icon of [{ src: applePath, sizes: '180x180' }, ...manifest.icons]) {
+    const bytes = await readFile(new URL(icon.src, root));
+    assert.equal(bytes.subarray(1, 4).toString(), 'PNG', icon.src);
+    assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes, icon.src);
   }
 });
 
@@ -226,21 +284,150 @@ await check('略過與 Escape 還原全部內容、游標選框，收起控制�
   }
 });
 
-await check('桌機與手機約三秒播完，收起控制並恢復焦點，不強制捲動', () => {
+await check('分區慢速播放，三秒仍在組裝；最後收起控制並恢復焦點', () => {
   for (const compact of [false, true]) {
     const page = boot({ compact });
-    page.context.scrollTo({ top: 140 });
     page.$('#header-replay').click();
+    page.advance(3000);
+    assert.equal(page.state(), 'playing');
+    assert.ok(page.layers.some(layer => layer.inert), '三秒不應全部完成');
     let elapsed = 0;
-    while (page.frames.size && elapsed < 3400) { page.tick(16); elapsed += 16; }
-    assert.ok(elapsed >= 2700 && elapsed <= 3300, '動畫長度 ' + elapsed + 'ms');
+    while (page.frames.size && elapsed < 60000) { page.tick(16); elapsed += 16; }
+    const duration = page.now();
+    assert.ok(duration >= 30000 && duration <= 48000, '動畫長度 ' + duration + 'ms');
+    if (!compact) assert.ok(Math.abs(duration - 32500) < 32, '桌機應約 32.5 秒');
     assert.equal(page.state(), 'finished');
     readable(page);
     assert.equal(page.$('#assembly-progress').getAttribute('aria-valuenow'), '100');
     assert.equal(page.$('#assembly-dock').hidden, true);
     assert.equal(page.document.activeElement, page.$('#header-replay'));
-    assert.equal(page.context.scrollY, 140);
+    assert.ok(page.context.scrollY > 0, '下方區域應在跟隨模式中進入視窗');
   }
+});
+
+await check('上一區完成並留出閱讀時間，才開始下一區；巢狀聯絡節點不重複', () => {
+  const page = boot();
+  const groups = page.document.querySelectorAll('[data-build-group]');
+  const direct = group => page.layers.filter(node => node.closest('[data-build-group]') === group);
+  const sequence = [];
+  let previous = null;
+  let lastCompletion = 0;
+  let previousDone = 0;
+  let countMaximum = 0;
+  page.$('#header-replay').click();
+  for (let time = 0; page.frames.size && time < 40000; time += 16) {
+    page.tick();
+    const section = page.document.body.dataset.assemblySection;
+    const done = page.layers.filter(node => !node.inert).length;
+    if (done > previousDone) lastCompletion = page.now();
+    previousDone = done;
+    countMaximum = Math.max(countMaximum, Number(page.$('#assembly-count').textContent.split('/')[0]));
+    if (section && section !== previous) {
+      if (previous) {
+        const group = groups.find(node => node.dataset.buildGroup === previous);
+        assert.ok(direct(group).every(node => !node.inert), previous + ' 尚未完成就轉場');
+        assert.ok(page.now() - lastCompletion >= 700, '轉場前應保留閱讀時間');
+      }
+      if (section === 'contact') {
+        assert.ok(direct(groups.find(node => node.dataset.buildGroup === 'hello')).every(node => !node.inert));
+        assert.ok(direct(groups.find(node => node.dataset.buildGroup === 'contact')).every(node => node.inert), '聯絡動作不得提前被 hello 組裝');
+      }
+      sequence.push(section);
+      previous = section;
+    }
+  }
+  assert.deepEqual(sequence, ['brand', 'hello', 'contact', 'expertise', 'links', 'finale', 'footer']);
+  assert.equal(countMaximum, page.layers.length, '完成數不能因巢狀節點重複而超出圖層數');
+});
+
+await check('單一元件依序移動、畫選框、漸顯，約 1.8 秒動作可被看清', () => {
+  const page = boot();
+  const first = page.$('.wordmark');
+  page.$('#header-replay').click();
+  page.advance(850);
+  assert.equal(first.style.opacity, '0');
+  assert.equal(page.$('.assembly-cursor').dataset.phase, 'moving');
+  page.advance(500);
+  assert.equal(first.style.opacity, '0');
+  assert.equal(page.$('.assembly-cursor').dataset.phase, 'drawing');
+  assert.ok(page.$('.assembly-frame').classList.contains('is-active'));
+  page.advance(600);
+  assert.ok(Number(first.style.opacity) > 0.1 && Number(first.style.opacity) < 0.95, '組裝中應有可觀察的漸顯時間');
+  assert.equal(first.inert, true);
+  page.advance(400);
+  assert.equal(first.inert, false);
+  assert.equal(first.style.opacity, undefined);
+  assert.ok(first.classList.contains('is-built'));
+});
+
+await check('手機過高專長區分批跟隨，暫停時捲動與游標一併停住', () => {
+  const page = boot({ compact: true });
+  page.$('#header-replay').click();
+  let lastScroll = 0;
+  let inExpertise = false;
+  const expertisePositions = new Set();
+  let testedPause = false;
+  for (let time = 0; page.frames.size && time < 50000; time += 16) {
+    page.tick();
+    const section = page.document.body.dataset.assemblySection;
+    if (section === 'expertise') {
+      inExpertise = true;
+      expertisePositions.add(Math.round(page.context.scrollY));
+      if (!testedPause && page.context.scrollY !== lastScroll) {
+        page.$('#assembly-toggle').click();
+        const pausedY = page.context.scrollY;
+        const cursor = page.$('.assembly-cursor').style.transform;
+        page.advance(900);
+        assert.equal(page.context.scrollY, pausedY);
+        assert.equal(page.$('.assembly-cursor').style.transform, cursor);
+        assert.equal(page.frames.size, 0);
+        page.$('#assembly-toggle').click();
+        testedPause = true;
+      }
+    }
+    lastScroll = page.context.scrollY;
+  }
+  assert.ok(inExpertise && testedPause);
+  assert.ok(Math.max(...expertisePositions) - Math.min(...expertisePositions) > 300, '同一專長區應有分批進入視窗的位移');
+  readable(page);
+});
+
+await check('跟隨以直屬姓名範圍定位，忽略父層包含的下方聯絡區', () => {
+  const page = boot({ compact: true, layout: ({ groups, layers }) => {
+    const contact = groups.find(node => node.dataset.buildGroup === 'contact');
+    layers.filter(node => node.closest('[data-build-group]') === contact).forEach(node => { node.layout.top += 1600; });
+  } });
+  page.$('#header-replay').click();
+  page.advance(5000);
+  assert.equal(page.document.body.dataset.assemblySection, 'hello');
+  assert.equal(page.context.scrollY, 0, '姓名與照片已在畫面內，不應因父層聯絡區而捲走');
+  page.$('#assembly-finish').click();
+  readable(page);
+});
+
+await check('手動滾輪、觸控或方向鍵取消跟隨，保留捲動；可再開啟跟隨', () => {
+  for (const type of ['wheel', 'touchstart', 'ArrowDown']) {
+    const page = boot({ compact: true });
+    page.$('#header-replay').click();
+    page.advance(14000);
+    if (type === 'ArrowDown') page.key(type);
+    else page.context.emit(type, { target: page.document.body });
+    assert.equal(page.$('#assembly-follow').getAttribute('aria-pressed'), 'false');
+    page.context.scrollTo({ top: 77 });
+    page.advance(3000);
+    assert.equal(page.context.scrollY, 77, '取消後不能又被自動拉走');
+    page.$('#assembly-follow').click();
+    assert.equal(page.$('#assembly-follow').getAttribute('aria-pressed'), 'true');
+    page.advance(600);
+    assert.ok(page.context.scrollY > 300, '重新開啟應回到正在組裝的專長區');
+    page.$('#assembly-finish').click();
+    readable(page);
+  }
+  const page = boot({ compact: true });
+  page.$('#header-replay').click();
+  page.context.emit('touchstart', { target: page.$('#assembly-toggle') });
+  assert.equal(page.$('#assembly-follow').getAttribute('aria-pressed'), 'true', '操作控制列不應取消跟隨');
+  page.$('#assembly-finish').click();
 });
 
 await check('背景暫停；resize 與減少動態偏好完成並還原內容', () => {
@@ -310,7 +497,7 @@ await check('已就位的電話與聯絡人連結被點擊時，先完成演出'
     const page = boot();
     page.$('#header-replay').click();
     const target = page.$(selector);
-    for (let count = 0; count < 300 && target.inert; count++) page.tick(16);
+    for (let count = 0; count < 1800 && target.inert; count++) page.tick(16);
     assert.equal(target.inert, false);
     assert.equal(page.state(), 'playing');
     const event = target.emit('click');

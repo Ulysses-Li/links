@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Louis Li｜個人名片",
+  "short_name": "Louis Li",
+  "description": "Louis Li 的個人電子名片與聯絡方式。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf7fe",
+  "theme_color": "#eef8ff",
+  "icons": [
+    { "src": "assets/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
