@@ -1,7 +1,7 @@
 /*
  * 名片組裝演示｜原生 DOM + requestAnimationFrame。
  * 01 節點與設定  02 游標及排程  03 畫面與時間軸  04 播放控制  05 事件。
- * 直接顯示完整名片；訪客點「看組裝」後，逐區移動、組裝、停留閱讀。
+ * 開場結束或訪客點「看組裝」後，逐區移動、組裝、停留閱讀。
  */
 (() => {
   'use strict';
@@ -307,6 +307,7 @@
   finishButton.addEventListener('click', () => finish({ focus: true }));
   followButton.addEventListener('click', () => setFollowing(!following));
   document.addEventListener('keydown', event => {
+    if ($('#arrival-dialog')?.open) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
     const running = state === 'playing' || state === 'paused';
     if (event.code === 'Space' && running) {
@@ -332,6 +333,9 @@
     if (media.matches) finish({ focus: dock.contains(document.activeElement) });
     headerReplay.hidden = media.matches;
   });
+  // 開場模組透過事件銜接，保持倒數與組裝的檔案職責獨立。
+  document.addEventListener('card:assemble', start);
+  document.addEventListener('card:show', () => finish({ focus: true }));
   headerReplay.hidden = media.matches;
   updateControls();
 })();

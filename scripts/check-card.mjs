@@ -1,6 +1,6 @@
 /*
  * 名片組裝回歸｜node scripts/check-card.mjs
- * 執行正式 assembly.js，驗證操作、排程與內容還原；不以替身宣稱視覺或實機操作通過。
+ * 執行正式 assembly.js 與 arrival.js，驗證操作、排程與內容還原；不以替身宣稱視覺或實機操作通過。
  */
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
@@ -9,14 +9,16 @@ import vm from 'node:vm';
 const root = new URL('../', import.meta.url);
 const html = await readFile(new URL('index.html', root), 'utf8');
 const source = await readFile(new URL('assembly.js', root), 'utf8');
+const arrivalSource = await readFile(new URL('arrival.js', root), 'utf8');
 
 // 01｜僅提供正式組裝腳本使用的 DOM、事件及可控時鐘。
-function boot({ reduced = false, compact = false, hash = '', height = compact ? 568 : 900, layout = null } = {}) {
+function boot({ reduced = false, compact = false, hash = '', height = compact ? 568 : 900, layout = null, loadArrival = false } = {}) {
   let now = 0;
   let sequence = 0;
   const frames = new Map();
   const all = [];
   const document = { hidden: false, activeElement: null };
+  const dispatched = [];
   const viewport = { scrollY: 0 };
   const listeners = () => new Map();
   function attachEvents(target) {
@@ -29,6 +31,12 @@ function boot({ reduced = false, compact = false, hash = '', height = compact ? 
       const event = { target, key: '', code: '', preventDefault() { this.defaultPrevented = true; }, ...details };
       for (const callback of events.get(name) || []) callback(event);
       return event;
+    };
+    target.dispatchEvent = event => {
+      if (!event.target) event.target = target;
+      dispatched.push(event.type);
+      for (const callback of events.get(event.type) || []) callback(event);
+      return !event.defaultPrevented;
     };
     return target;
   }
@@ -78,7 +86,12 @@ function boot({ reduced = false, compact = false, hash = '', height = compact ? 
     node.closest = selector => matches(node, selector) ? node : node.parent?.closest(selector) || null;
     node.querySelectorAll = selector => all.filter(other => other !== node && node.contains(other) && matches(other, selector));
     node.querySelector = selector => node.querySelectorAll(selector)[0] || null;
-    node.focus = () => { document.activeElement = node; document.emit('focusin', { target: node }); };
+    node.focus = () => {
+      const modal = all.find(other => other.tagName === 'dialog' && other.open);
+      if (modal && !modal.contains(node)) return;
+      document.activeElement = node;
+      document.emit('focusin', { target: node });
+    };
     node.click = () => { node.emit('click'); document.emit('click', { target: node }); };
     node.getBoundingClientRect = () => {
       const box = node.layout || { left: 20, top: all.indexOf(node) * 6, width: 280, height: 60 };
@@ -88,8 +101,14 @@ function boot({ reduced = false, compact = false, hash = '', height = compact ? 
     Object.defineProperty(node, 'innerHTML', { set(value) { node.replaceChildren(); parse(value, node); } });
     if (tagName === 'dialog') {
       node.open = false;
-      node.showModal = () => { node.open = true; };
-      node.close = () => { node.open = false; };
+      let returnFocus = null;
+      node.showModal = () => { returnFocus = document.activeElement; node.open = true; };
+      node.close = () => {
+        if (!node.open) return;
+        node.open = false;
+        returnFocus?.focus();
+        node.emit('close');
+      };
     }
     return node;
   }
@@ -164,6 +183,10 @@ function boot({ reduced = false, compact = false, hash = '', height = compact ? 
   const mobile = attachEvents({ matches: compact });
   const context = attachEvents({
     document, location: { hash }, innerWidth: compact ? 320 : 1200, innerHeight: height,
+    Event: class {
+      constructor(type) { this.type = type; this.defaultPrevented = false; }
+      preventDefault() { this.defaultPrevented = true; }
+    },
     performance: { now: () => now },
     matchMedia: query => query.includes('prefers-reduced-motion') ? media : mobile,
     requestAnimationFrame(callback) { const id = ++sequence; frames.set(id, callback); return id; },
@@ -173,10 +196,11 @@ function boot({ reduced = false, compact = false, hash = '', height = compact ? 
   Object.defineProperty(context, 'scrollY', { get: () => viewport.scrollY });
   context.window = context;
   vm.runInNewContext(source, context, { filename: 'assembly.js', timeout: 1000 });
+  if (loadArrival) vm.runInNewContext(arrivalSource, context, { filename: 'arrival.js', timeout: 1000 });
   const $ = selector => document.querySelector(selector);
   const layers = document.querySelectorAll('[data-build]');
   return {
-    $, document, context, media, layers, frames,
+    $, document, context, media, layers, frames, dispatched,
     now: () => now,
     state: () => document.body.dataset.assemblyState,
     tick(milliseconds = 16) {
@@ -210,7 +234,7 @@ await check('HTML 本機依賴、唯一 ID、隱私入口與動態組裝標記',
     if (!value.includes(':') && value !== './') await access(new URL(value, root));
   }
   const publicHosts = new Set(['links.cwli.dev', 'cwli.dev', 'study.cwli.dev', 'test.cwli.dev', 'line.me', 'www.instagram.com']);
-  for (const file of ['index.html', 'profile.js', 'app.js', 'assembly.js', 'particles.js']) {
+  for (const file of ['index.html', 'profile.js', 'app.js', 'assembly.js', 'particles.js', 'arrival.js']) {
     const text = await readFile(new URL(file, root), 'utf8');
     assert.ok(!text.includes('data-portfolio'), `${file} 出現未公開入口`);
     for (const url of text.matchAll(/https:\/\/[a-zA-Z0-9.-]+/g)) {
@@ -241,7 +265,7 @@ await check('主畫面 Logo 使用實際 PNG，manifest 圖示尺寸與啟動範
   }
 });
 
-await check('ready 直接可讀，控制列隱藏；點看組裝才建立六游標', () => {
+await check('組裝引擎待命時完整可讀，控制列隱藏；手動播放可建立六游標', () => {
   const page = boot();
   assert.equal(page.state(), 'ready');
   assert.equal(page.$('#assembly-dock').hidden, true);
@@ -453,7 +477,7 @@ await check('背景暫停；resize 與減少動態偏好完成並還原內容', 
   readable(reduced);
 });
 
-await check('進站與深連結都直接完整可讀，不儲存入口狀態', () => {
+await check('單獨載入組裝引擎仍可直接閱讀，不儲存入口狀態', () => {
   for (const hash of ['', '#contact']) {
     const page = boot({ hash });
     assert.equal(page.state(), 'ready');
@@ -507,7 +531,156 @@ await check('已就位的電話與聯絡人連結被點擊時，先完成演出'
   }
 });
 
+// 03｜只有這些整合案例載入真實 arrival.js；上面的組裝案例保留獨立引擎測試。
+await check('開場倒數 3、2、1，離場後只啟動一次組裝並將焦點交給控制列', () => {
+  for (const compact of [false, true]) {
+    const page = boot({ compact, loadArrival: true });
+    const dialog = page.$('#arrival-dialog');
+    assert.equal(dialog.open, true);
+    assert.equal(page.document.body.dataset.arrivalState, 'counting');
+    assert.equal(page.document.documentElement.classList.contains('arrival-open'), true);
+    assert.equal(page.document.activeElement, page.$('#arrival-skip'));
+    assert.equal(page.state(), 'ready');
+    assert.equal(page.frames.size, 1);
+    page.advance(16);
+    assert.equal(page.$('#arrival-number').textContent, '3');
+    page.advance(984);
+    assert.equal(page.$('#arrival-number').textContent, '2');
+    page.advance(1000);
+    assert.equal(page.$('#arrival-number').textContent, '1');
+    page.advance(1000);
+    assert.equal(page.document.body.dataset.arrivalState, 'departing');
+    assert.equal(dialog.open, true);
+    assert.equal(page.state(), 'ready', '淡出完成前不應提早組裝');
+    assert.equal(page.$('#arrival-progress').getAttribute('aria-valuenow'), '100');
+    page.advance(260);
+    assert.equal(dialog.open, false);
+    assert.equal(page.document.body.dataset.arrivalState, 'finished');
+    assert.equal(page.document.documentElement.classList.contains('arrival-open'), false);
+    assert.equal(page.state(), 'playing');
+    assert.equal(page.document.activeElement, page.$('#assembly-toggle'), '必須先關閉 modal 才能將焦點移到控制列');
+    assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 1);
+    assert.equal(page.frames.size, 1, '開場 RAF 應交接給單一組裝 RAF');
+    page.advance(1000);
+    assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 1);
+    page.$('#assembly-finish').click();
+    readable(page);
+  }
+});
+
+await check('直接進入與 Escape 可在倒數末刻或淡出期間取消，自動組裝不會延遲重啟', () => {
+  for (const elapsed of [0, 2992, 3120]) {
+    for (const escape of [false, true]) {
+      const page = boot({ loadArrival: true });
+      page.advance(elapsed);
+      if (escape) {
+        const event = page.$('#arrival-dialog').emit('cancel');
+        assert.equal(event.defaultPrevented, true);
+      } else page.$('#arrival-skip').click();
+      assert.equal(page.$('#arrival-dialog').open, false);
+      assert.equal(page.document.body.dataset.arrivalState, 'skipped');
+      assert.equal(page.document.documentElement.classList.contains('arrival-open'), false);
+      assert.equal(page.$('#arrival-dialog').classList.contains('is-departing'), false);
+      assert.equal(page.state(), 'finished');
+      assert.equal(page.document.activeElement, page.$('#main-content'));
+      assert.equal(page.dispatched.filter(type => type === 'card:show').length, 1);
+      readable(page);
+      page.advance(10000);
+      assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 0);
+      assert.equal(page.state(), 'finished');
+      readable(page);
+    }
+  }
+});
+
+await check('開場在背景停止倒數與淡出，返回後從原進度接續', () => {
+  for (const elapsed of [1100, 3100]) {
+    const page = boot({ loadArrival: true });
+    page.advance(elapsed);
+    const number = page.$('#arrival-number').textContent;
+    const percent = page.$('#arrival-progress').getAttribute('aria-valuenow');
+    page.document.hidden = true;
+    page.document.emit('visibilitychange');
+    assert.equal(page.frames.size, 0);
+    assert.equal(page.$('#arrival-dialog').classList.contains('is-paused'), true);
+    page.advance(5000);
+    assert.equal(page.$('#arrival-number').textContent, number);
+    assert.equal(page.$('#arrival-progress').getAttribute('aria-valuenow'), percent);
+    assert.equal(page.$('#arrival-dialog').open, true);
+    assert.equal(page.state(), 'ready');
+    page.document.hidden = false;
+    page.document.emit('visibilitychange');
+    assert.equal(page.frames.size, 1);
+    assert.equal(page.$('#arrival-dialog').classList.contains('is-paused'), false);
+    page.advance(3260 - elapsed);
+    assert.equal(page.$('#arrival-dialog').open, false);
+    assert.equal(page.state(), 'playing');
+    assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 1);
+    page.$('#assembly-finish').click();
+    readable(page);
+  }
+});
+
+await check('減少動態偏好初始與中途切換，直接顯示名片並清除開場 RAF', () => {
+  const reduced = boot({ reduced: true, loadArrival: true });
+  assert.equal(reduced.document.body.dataset.arrivalState, 'reduced');
+  assert.equal(reduced.$('#arrival-dialog').open, false);
+  assert.equal(reduced.dispatched.filter(type => type === 'card:assemble').length, 0);
+  readable(reduced);
+  for (const elapsed of [1200, 3120]) {
+    const page = boot({ loadArrival: true });
+    page.advance(elapsed);
+    page.media.matches = true;
+    page.media.emit('change');
+    assert.equal(page.$('#arrival-dialog').open, false);
+    assert.equal(page.document.body.dataset.arrivalState, 'skipped');
+    assert.equal(page.document.activeElement, page.$('#main-content'));
+    readable(page);
+    page.media.matches = false;
+    page.media.emit('change');
+    page.advance(10000);
+    assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 0);
+    readable(page);
+  }
+});
+
+await check('開場期間 resize 不提早開始，R 與空白鍵不會啟動背景組裝', () => {
+  const page = boot({ compact: true, loadArrival: true });
+  page.advance(1500);
+  page.context.emit('resize');
+  page.key('r');
+  page.key(' ', page.document.body, 'Space');
+  assert.equal(page.$('#arrival-dialog').open, true);
+  assert.equal(page.document.body.dataset.arrivalState, 'counting');
+  assert.equal(page.state(), 'ready');
+  assert.equal(page.frames.size, 1);
+  assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 0);
+  page.advance(1760);
+  assert.equal(page.state(), 'playing');
+  assert.equal(page.$('#arrival-dialog').open, false);
+  assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 1);
+  page.$('#assembly-finish').click();
+  readable(page);
+});
+
+await check('在背景載入的開場不耗用 RAF，直接進入後恢復可操作的名片', () => {
+  const page = boot();
+  page.document.hidden = true;
+  vm.runInNewContext(arrivalSource, page.context, { filename: 'arrival.js', timeout: 1000 });
+  assert.equal(page.$('#arrival-dialog').open, true);
+  assert.equal(page.$('#arrival-dialog').classList.contains('is-paused'), true);
+  assert.equal(page.frames.size, 0);
+  page.$('#arrival-skip').click();
+  assert.equal(page.$('#arrival-dialog').open, false);
+  assert.equal(page.document.body.dataset.arrivalState, 'skipped');
+  page.document.hidden = false;
+  page.document.emit('visibilitychange');
+  page.advance(5000);
+  assert.equal(page.dispatched.filter(type => type === 'card:assemble').length, 0);
+  readable(page);
+});
+
 const passed = results.filter(Boolean).length;
 console.log(`\n名片組裝回歸：${passed}/${results.length} 組通過。`);
-console.log('範圍：真實組裝腳本的排程、事件、內容還原及本機依賴；外觀、字型及手機手感另由瀏覽器檢查。');
+console.log('範圍：真實開場與組裝腳本的排程、事件、焦點交接、內容還原及本機依賴；外觀、字型及手機手感另由瀏覽器檢查。');
 if (passed !== results.length) process.exitCode = 1;

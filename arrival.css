@@ -1,0 +1,88 @@
+/*
+ * 名片開場｜淺藍 Logo 倒數，結束後接續多游標組裝。
+ * 01 全螢幕對話框  02 品牌與倒數  03 離場與動態偏好  04 手機。
+ * 倒數文字與進度由 arrival.js 控制；CSS 不自行計時或阻擋關閉。
+ */
+
+/* 01｜原生 dialog 管理焦點；平面淺藍背景延續名片，不另疊外框。 */
+html.arrival-open { overflow: hidden; }
+.arrival-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #edf7fe;
+  color: #162c43;
+  opacity: 1;
+  transition: opacity 260ms ease;
+}
+.arrival-dialog:not([open]) { display: none; }
+.arrival-dialog[open] { display: grid; place-items: center; }
+.arrival-dialog::backdrop { background: #edf7fe; }
+.arrival-shell { width: min(100%, 420px); text-align: center; transform: scale(1); transition: transform 260ms ease, opacity 260ms ease; }
+
+/* 02｜只有 Logo、數字與進度是焦點；細環與小游標呼應接下來的組裝。 */
+.arrival-kicker { margin: 0 0 18px; color: #536d83; font-size: 12px; font-weight: 650; line-height: 1.5; letter-spacing: .14em; }
+.arrival-emblem { position: relative; display: grid; place-items: center; width: 128px; height: 128px; margin: 0 auto 24px; isolation: isolate; }
+.arrival-emblem::before { content: ''; position: absolute; inset: 0; border: 1px solid #c6dfec; border-top-color: #68b7d4; border-right-color: #9acde0; border-radius: 50%; animation: arrival-orbit 7s linear infinite; }
+.arrival-emblem::after { content: ''; position: absolute; width: 14px; height: 19px; top: 13px; right: -6px; background: #067ba9; clip-path: polygon(0 0, 100% 63%, 61% 66%, 77% 100%, 57% 100%, 39% 71%, 10% 100%); transform: rotate(15deg); animation: arrival-cursor 3s ease-in-out infinite; }
+.arrival-logo { position: relative; width: 86px; height: 86px; border-radius: 3px; box-shadow: 0 7px 22px #27789e12; }
+#arrival-title { margin: 0; font-size: clamp(28px, 4vw, 38px); font-weight: 650; line-height: 1.3; letter-spacing: -.045em; }
+.arrival-caption { margin: 8px 0 0; color: #536d83; font-size: 16px; line-height: 1.65; }
+.arrival-countdown { display: flex; align-items: baseline; justify-content: center; gap: 12px; min-height: 70px; margin-top: 18px; }
+#arrival-number { display: inline-block; min-width: 1ch; font-family: Arial, 'Segoe UI', sans-serif; font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.055em; color: #067ba9; }
+.arrival-unit { color: #536d83; font-size: 14px; letter-spacing: .035em; }
+.arrival-progress { width: min(190px, 70%); height: 3px; margin: 16px auto 0; overflow: hidden; border-radius: 3px; background: #c9e1ef; }
+.arrival-progress > span { display: block; width: 100%; height: 100%; background: #067ba9; border-radius: inherit; transform: scaleX(0); transform-origin: left center; }
+.arrival-skip { display: inline-flex; align-items: center; justify-content: center; min-width: 170px; min-height: 48px; margin: 24px auto 0; border: 1px solid #9ac7dc; border-radius: 8px; padding: 10px 24px; background: #f8fcff; color: #036184; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.arrival-skip:focus-visible { outline: 3px solid #075caa; outline-offset: 5px; }
+.arrival-hint { margin: 10px 0 0; color: #536d83; font-size: 12px; line-height: 1.6; }
+@media (hover: hover) { .arrival-skip:hover { background: #fff; border-color: #067ba9; } }
+
+/* 03｜離場僅淡出 260ms；背景暫停與減少動態偏好由腳本一併處理。 */
+.arrival-dialog.is-departing { opacity: 0; }
+.arrival-dialog.is-departing .arrival-shell { opacity: 0; transform: scale(.985); }
+.arrival-dialog.is-paused .arrival-emblem::before,
+.arrival-dialog.is-paused .arrival-emblem::after { animation-play-state: paused; }
+@keyframes arrival-orbit { to { transform: rotate(360deg); } }
+@keyframes arrival-cursor { 0%, 100% { transform: translate(0, 0) rotate(15deg); } 50% { transform: translate(-7px, 9px) rotate(15deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .arrival-dialog, .arrival-shell { transition: none; }
+  .arrival-emblem::before, .arrival-emblem::after { animation: none; }
+}
+
+/* 04｜320×568 仍保留完整倒數與 48px 直接進入按鈕。 */
+@media (max-width: 640px), (max-height: 650px) {
+  .arrival-dialog { padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+  .arrival-kicker { margin-bottom: 14px; font-size: 12px; letter-spacing: .11em; }
+  .arrival-emblem { width: 108px; height: 108px; margin-bottom: 18px; }
+  .arrival-logo { width: 76px; height: 76px; }
+  #arrival-title { font-size: 28px; }
+  .arrival-caption { margin-top: 8px; font-size: 16px; }
+  .arrival-countdown { min-height: 62px; margin-top: 14px; }
+  #arrival-number { font-size: 62px; }
+  .arrival-progress { margin-top: 14px; }
+  .arrival-skip { margin-top: 22px; }
+}
+@media (max-height: 480px) {
+  .arrival-kicker { margin-bottom: 10px; }
+  .arrival-emblem { width: 74px; height: 74px; margin-bottom: 12px; }
+  .arrival-logo { width: 52px; height: 52px; }
+  #arrival-title { font-size: 24px; }
+  .arrival-caption { margin-top: 5px; font-size: 14px; }
+  .arrival-countdown { min-height: 44px; margin-top: 10px; }
+  #arrival-number { font-size: 44px; }
+  .arrival-progress { margin-top: 10px; }
+  .arrival-skip { margin-top: 16px; }
+  .arrival-hint { margin-top: 8px; }
+}
+@media print { .arrival-dialog { display: none !important; } }

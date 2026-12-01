@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-version="2.2.0">
+<html lang="zh-Hant" data-version="2.3.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,19 +8,33 @@
   <title>Louis Li｜個人名片</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="icon" href="assets/app-icon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.2.0">
-  <link rel="manifest" href="site.webmanifest?v=2.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.3.0">
+  <link rel="manifest" href="site.webmanifest?v=2.3.0">
   <meta name="apple-mobile-web-app-title" content="Louis Li">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="styles.css?v=2.2.0">
-  <script src="profile.js?v=2.2.0" defer></script>
-  <script src="app.js?v=2.2.0" defer></script>
-  <script src="particles.js?v=2.2.0" defer></script>
-  <script src="assembly.js?v=2.2.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2.3.0">
+  <link rel="stylesheet" href="arrival.css?v=2.3.0">
+  <script src="profile.js?v=2.3.0" defer></script>
+  <script src="app.js?v=2.3.0" defer></script>
+  <script src="particles.js?v=2.3.0" defer></script>
+  <script src="assembly.js?v=2.3.0" defer></script>
+  <script src="arrival.js?v=2.3.0" defer></script>
 </head>
 <body>
-  <!-- 01｜掃碼即可閱讀；頁首的「看組裝」是可選的互動展示。 -->
+  <!-- 01｜開場倒數後自動接續組裝；不使用 JavaScript 時仍可閱讀名片。 -->
+  <dialog id="arrival-dialog" class="arrival-dialog" aria-labelledby="arrival-title" aria-describedby="arrival-description">
+    <div class="arrival-shell">
+      <p class="arrival-kicker">LOUIS LI / PERSONAL CARD</p>
+      <div class="arrival-emblem"><img class="arrival-logo" src="assets/mark.svg" width="92" height="92" alt="Louis Li 標誌"></div>
+      <h2 id="arrival-title">很高興認識你。</h2>
+      <p id="arrival-description" class="arrival-caption">3 秒後，讓游標慢慢介紹我。</p>
+      <div class="arrival-countdown" aria-hidden="true"><span id="arrival-number">3</span><span class="arrival-unit">準備組裝</span></div>
+      <div id="arrival-progress" class="arrival-progress" role="progressbar" aria-label="開場倒數進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      <button id="arrival-skip" class="arrival-skip" type="button">直接進入</button>
+      <p class="arrival-hint">即將自動開始組裝</p>
+    </div>
+  </dialog>
   <main class="page-shell" id="main-content" tabindex="-1">
     <header class="card-header" data-build-group="brand">
       <a class="wordmark" href="./" aria-label="Louis Li 個人名片" data-build>
