@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-version="2.0.0">
+<html lang="zh-Hant" data-version="2.1.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,59 +7,38 @@
   <meta name="description" content="Louis Li 的個人電子名片。CNC / CAM、刀具應用與數位工具，歡迎聯絡交流。">
   <title>Louis Li｜個人名片</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=2.0.0">
-  <script src="profile.js?v=2.0.0" defer></script>
-  <script src="app.js?v=2.0.0" defer></script>
-  <script src="particles.js?v=2.0.0" defer></script>
-  <script src="assembly.js?v=2.0.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2.1.0">
+  <script src="profile.js?v=2.1.0" defer></script>
+  <script src="app.js?v=2.1.0" defer></script>
+  <script src="particles.js?v=2.1.0" defer></script>
+  <script src="assembly.js?v=2.1.0" defer></script>
 </head>
 <body>
-  <!-- 01｜進站畫面：JavaScript 開啟原生 dialog，關閉時不佔版面。 -->
-  <dialog id="assembly-intro" class="assembly-intro" aria-labelledby="assembly-intro-title" aria-describedby="assembly-intro-description">
-    <div class="intro-shell">
-      <p class="intro-kicker"><span class="intro-owner">Louis Li</span> / 個人名片</p>
-      <div class="intro-art" aria-hidden="true">
-        <img class="intro-mark" src="assets/mark.svg" width="120" height="120" alt="">
-        <span class="intro-cursor"></span><span class="intro-cursor"></span>
-        <span class="intro-cursor"></span><span class="intro-cursor"></span>
-        <span class="intro-cursor"></span><span class="intro-cursor"></span>
-      </div>
-      <h2 id="assembly-intro-title">讓我們，<br>從認識開始。</h2>
-      <p id="assembly-intro-description" class="intro-description">跟著幾個游標，把我的名片組裝起來。</p>
-      <div class="intro-actions">
-        <button id="assembly-start" class="button primary" type="button">開始組裝</button>
-        <button id="assembly-skip" class="button secondary" type="button">直接看名片</button>
-      </div>
-    </div>
-  </dialog>
-
+  <!-- 01｜掃碼即可閱讀；頁首的「看組裝」是可選的互動展示。 -->
   <main class="page-shell" id="main-content" tabindex="-1">
     <header class="card-header" data-build-group="brand">
       <a class="wordmark" href="./" aria-label="Louis Li 個人名片" data-build>
         <img src="assets/mark.svg" width="36" height="36" alt="">
         <span><strong class="wordmark-name">Louis Li</strong><small>個人名片</small></span>
       </a>
-      <button class="header-replay" id="header-replay" type="button" data-build>重播組裝</button>
+      <button class="header-replay" id="header-replay" type="button" data-build><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m7 4 9 6-9 6Z"/></svg>看組裝</button>
     </header>
 
     <article class="business-card">
-      <!-- 02｜第一個場景：照片與名字分別由游標就位。 -->
+      <!-- 02｜開放式首屏：桌機左右構圖，手機姓名與照片並列，聯絡區接在下方。 -->
       <section class="hero" data-build-group="hello" aria-labelledby="profile-name">
         <div class="hero-copy">
-          <p class="kicker" data-build>很高興認識你</p>
+          <p class="kicker" data-build>HELLO, I'M</p>
           <h1 id="profile-name" data-build>Louis Li</h1>
           <p class="role" data-build>產品管理部工程師</p>
-          <p class="specialties" data-build>CNC / CAM · Tooling · Web · AI</p>
-          <p class="intro" data-build>從加工現場、刀具應用，到數位工具。很高興有機會和你交流。</p>
         </div>
         <div class="hero-photo" data-build>
-          <img class="avatar" src="assets/portrait.jpg" width="200" height="200" alt="Louis Li">
-          <span class="photo-caption">LET'S CONNECT</span>
+          <img class="avatar" src="assets/portrait.jpg" width="260" height="300" alt="Louis Li">
         </div>
-      </section>
+        <p class="intro" data-build>從加工現場、刀具應用，到數位工具，歡迎和我交流。</p>
 
-      <!-- 03｜聯絡是名片的主要行動；程式不可用時，這些連結仍可直接操作。 -->
-      <section class="contact-section" data-build-group="contact" aria-label="聯絡方式">
+        <!-- 03｜手機首屏放齊五個聯絡動作；基本連結不依賴 JavaScript。 -->
+        <section class="contact-section" data-build-group="contact" aria-label="聯絡方式">
         <nav id="contact-links" class="contact-grid" aria-label="聯絡 Louis Li">
           <a class="contact-link contact-phone" href="tel:+886976811888" data-build><img src="assets/icons/telephone-fill.svg" width="24" height="24" alt=""><span>打電話</span></a>
           <a class="contact-link contact-line" href="https://line.me/ti/p/P0eXqNnDh-" target="_blank" rel="noopener noreferrer" data-build><img src="assets/icons/line.svg" width="24" height="24" alt=""><span>加 LINE</span></a>
@@ -69,11 +48,12 @@
         <div class="primary-actions">
           <a class="button primary" id="save-contact" href="#" hidden data-build><img src="assets/icons/person-vcard.svg" width="20" height="20" alt="">儲存聯絡人</a>
         </div>
+        </section>
       </section>
 
       <!-- 04｜往下認識：動態輸出的項目同樣保留 data-build。 -->
       <section class="details-section" data-build-group="expertise" aria-labelledby="expertise-title">
-        <div class="section-heading" data-build><h2 id="expertise-title">可以和我聊聊</h2><span class="section-note">WHAT I WORK WITH</span></div>
+        <div class="section-heading" data-build><h2 id="expertise-title">可以和我聊聊</h2><p>工作裡的經驗，也是交流的起點。</p></div>
         <div id="expertise-list" class="expertise-grid">
           <article class="expertise-card" data-build><img src="assets/icons/cpu.svg" width="22" height="22" alt=""><h3>CNC / CAM</h3><p>加工流程、刀路、夾治具與現場問題分析。</p></article>
           <article class="expertise-card" data-build><img src="assets/icons/tools.svg" width="22" height="22" alt=""><h3>刀具應用</h3><p>Nine-9 倒角、去毛刺、孔加工與螺紋銑削。</p></article>
@@ -82,7 +62,7 @@
         </div>
       </section>
       <section class="links-section" data-build-group="links" aria-labelledby="links-title">
-        <div class="section-heading" data-build><h2 id="links-title">也在這裡</h2><span class="section-note">KEEP EXPLORING</span></div>
+        <div class="section-heading" data-build><h2 id="links-title">也在這裡</h2></div>
         <div id="more-links" class="more-links">
           <a class="more-link" href="https://cwli.dev" target="_blank" rel="noopener noreferrer" data-build><strong>個人網站</strong><span>更多關於我</span></a>
           <a class="more-link" href="https://study.cwli.dev" target="_blank" rel="noopener noreferrer" data-build><strong>Study</strong><span>學習與筆記</span></a>
@@ -90,9 +70,9 @@
         </div>
       </section>
 
-      <!-- 05｜組裝結束後，游標粒子開始打招呼。 -->
+      <!-- 05｜輕量招呼：不影響聯絡操作，離開畫面時停止繪圖。 -->
       <section class="connection-panel" data-build-group="finale" role="group" aria-label="互動招呼">
-        <h2 class="connection-title" data-build>很高興，和你連上線。</h2>
+        <h2 class="connection-title" data-build>很高興，認識你。</h2>
         <div class="particle-content" data-build>
           <div class="particle-toolbar"><span id="particle-label">HELLO.</span><div class="particle-controls" hidden><button id="particle-toggle" type="button" aria-label="暫停招呼動畫" aria-pressed="false">暫停</button><button id="particle-next" type="button" aria-label="切換招呼文字">換個招呼</button></div></div>
           <div class="particle-stage"><canvas id="identity-particles" aria-hidden="true"></canvas><span class="particle-fallback">HELLO.</span></div>
@@ -103,17 +83,14 @@
     </article>
   </main>
 
-  <!-- 06｜演出控制：只在腳本可用時顯示，任何時刻都能直接完成。 -->
+  <!-- 06｜僅播放期間出現，結束後收起，避免遮住名片內容。 -->
   <div id="assembly-stage" class="assembly-stage" aria-hidden="true"></div>
   <aside id="assembly-dock" class="assembly-dock" aria-label="名片組裝控制" hidden>
     <div class="assembly-summary assembly-meta"><span id="assembly-status" role="status" aria-live="polite">準備組裝</span><span id="assembly-count"></span></div>
     <div id="assembly-progress" class="assembly-progress" role="progressbar" aria-label="名片組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
     <div class="assembly-controls">
-      <button id="assembly-toggle" type="button" aria-label="播放組裝">組裝</button>
-      <button id="assembly-replay" type="button" aria-label="重新組裝名片">重播</button>
-      <button id="assembly-auto" type="button" aria-pressed="true">跟隨</button>
-      <button id="assembly-speed" type="button" aria-label="播放速度，目前 1 倍">1×</button>
-      <button id="assembly-finish" type="button" aria-label="完成動畫並顯示整張名片">完成</button>
+      <button id="assembly-toggle" type="button" aria-label="暫停名片組裝">暫停</button>
+      <button id="assembly-finish" type="button" aria-label="略過動畫並顯示整張名片">略過</button>
     </div>
   </aside>
 </body>

@@ -11,12 +11,10 @@ const html = await readFile(new URL('index.html', root), 'utf8');
 const source = await readFile(new URL('assembly.js', root), 'utf8');
 
 // 01｜僅提供正式組裝腳本使用的 DOM、事件及可控時鐘。
-function boot({ seen = true, reduced = false, compact = false, hash = '' } = {}) {
+function boot({ reduced = false, compact = false, hash = '' } = {}) {
   let now = 0;
   let sequence = 0;
   const frames = new Map();
-  const timers = new Map();
-  const storage = new Map(seen ? [['cwli-card-assembly-seen-v1', '1']] : []);
   const all = [];
   const document = { hidden: false, activeElement: null };
   const viewport = { scrollY: 0 };
@@ -50,7 +48,7 @@ function boot({ seen = true, reduced = false, compact = false, hash = '' } = {})
     });
   }
   function element(tagName, attributes = {}) {
-    const node = attachEvents({ tagName, attributes: { ...attributes }, parent: null, children: [], dataset: {}, hidden: false, inert: false, textContent: '' });
+    const node = attachEvents({ tagName, attributes: { ...attributes }, parent: null, children: [], dataset: {}, hidden: Object.hasOwn(attributes, 'hidden'), inert: false, textContent: '' });
     all.push(node);
     for (const [name, value] of Object.entries(attributes)) {
       if (name.startsWith('data-')) node.dataset[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;
@@ -130,9 +128,6 @@ function boot({ seen = true, reduced = false, compact = false, hash = '' } = {})
     matchMedia: query => query.includes('prefers-reduced-motion') ? media : mobile,
     requestAnimationFrame(callback) { const id = ++sequence; frames.set(id, callback); return id; },
     cancelAnimationFrame(id) { frames.delete(id); },
-    setTimeout(callback) { const id = ++sequence; timers.set(id, callback); return id; },
-    clearTimeout(id) { timers.delete(id); },
-    sessionStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     scrollTo({ top }) { viewport.scrollY = top; }
   });
   Object.defineProperty(context, 'scrollY', { get: () => viewport.scrollY });
@@ -141,7 +136,7 @@ function boot({ seen = true, reduced = false, compact = false, hash = '' } = {})
   const $ = selector => document.querySelector(selector);
   const layers = document.querySelectorAll('[data-build]');
   return {
-    $, document, context, media, layers, frames, timers,
+    $, document, context, media, layers, frames,
     state: () => document.body.dataset.assemblyState,
     tick(milliseconds = 16) {
       now += milliseconds;
@@ -149,7 +144,6 @@ function boot({ seen = true, reduced = false, compact = false, hash = '' } = {})
       frames.clear();
       callbacks.forEach(callback => callback(now));
     },
-    flushTimers() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(callback => callback()); },
     key(key, target = document.body, code = key) { return document.emit('keydown', { key, code, target }); }
   };
 }
@@ -189,35 +183,38 @@ await check('HTML 本機依賴、唯一 ID、隱私入口與動態組裝標記',
   }
 });
 
-await check('ready 內容可讀；開始後建立桌機六游標並隱藏待組裝內容', () => {
+await check('ready 直接可讀，控制列隱藏；點看組裝才建立六游標', () => {
   const page = boot();
   assert.equal(page.state(), 'ready');
+  assert.equal(page.$('#assembly-dock').hidden, true);
   readable(page);
   page.$('#header-replay').click();
   assert.equal(page.state(), 'playing');
+  assert.equal(page.$('#assembly-dock').hidden, false);
   assert.ok(page.layers.every(layer => layer.inert && layer.style.opacity === '0'));
   assert.equal(page.$('#assembly-stage').querySelectorAll('.assembly-cursor').length, 6);
   assert.equal(page.frames.size, 1);
   assert.equal(page.document.activeElement, page.$('#assembly-toggle'));
 });
 
-await check('手機三游標；暫停取消 RAF，繼續與逐幀運行均只有單一 RAF', () => {
+await check('手機三游標；暫停取消 RAF，繼續均只有單一 RAF', () => {
   const page = boot({ compact: true });
-  page.$('#assembly-replay').click();
+  page.$('#header-replay').click();
   assert.equal(page.$('#assembly-stage').querySelectorAll('.assembly-cursor').length, 3);
   page.tick();
   page.$('#assembly-toggle').click();
   assert.equal(page.state(), 'paused');
   assert.equal(page.frames.size, 0);
+  assert.equal(page.$('#assembly-dock').hidden, false);
   page.$('#assembly-toggle').click();
   assert.equal(page.state(), 'playing');
   for (let count = 0; count < 12; count++) { assert.equal(page.frames.size, 1); page.tick(); }
 });
 
-await check('完成與 Escape 會恢復全部內容、移除游標及選框並回到主內容焦點', () => {
+await check('略過與 Escape 還原全部內容、游標選框，收起控制並聚焦主內容', () => {
   for (const escape of [false, true]) {
     const page = boot();
-    page.$('#assembly-replay').click();
+    page.$('#header-replay').click();
     for (let count = 0; count < 25; count++) page.tick(32);
     if (escape) page.key('Escape'); else page.$('#assembly-finish').click();
     assert.equal(page.state(), 'finished');
@@ -225,21 +222,30 @@ await check('完成與 Escape 會恢復全部內容、移除游標及選框並�
     assert.equal(page.$('#assembly-stage').querySelectorAll('.is-active').length, 0);
     assert.equal(page.document.activeElement, page.$('#main-content'));
     assert.equal(page.$('#assembly-progress').getAttribute('aria-valuenow'), '100');
+    assert.equal(page.$('#assembly-dock').hidden, true);
   }
 });
 
-await check('自然播完會清理暫時狀態，進度為 100%', () => {
-  const page = boot();
-  page.$('#assembly-replay').click();
-  for (let count = 0; count < 600 && page.frames.size; count++) page.tick(32);
-  assert.equal(page.state(), 'finished');
-  readable(page);
-  assert.equal(page.$('#assembly-progress').getAttribute('aria-valuenow'), '100');
+await check('桌機與手機約三秒播完，收起控制並恢復焦點，不強制捲動', () => {
+  for (const compact of [false, true]) {
+    const page = boot({ compact });
+    page.context.scrollTo({ top: 140 });
+    page.$('#header-replay').click();
+    let elapsed = 0;
+    while (page.frames.size && elapsed < 3400) { page.tick(16); elapsed += 16; }
+    assert.ok(elapsed >= 2700 && elapsed <= 3300, '動畫長度 ' + elapsed + 'ms');
+    assert.equal(page.state(), 'finished');
+    readable(page);
+    assert.equal(page.$('#assembly-progress').getAttribute('aria-valuenow'), '100');
+    assert.equal(page.$('#assembly-dock').hidden, true);
+    assert.equal(page.document.activeElement, page.$('#header-replay'));
+    assert.equal(page.context.scrollY, 140);
+  }
 });
 
-await check('背景會暫停；resize 及減少動態偏好會完成並還原內容', () => {
+await check('背景暫停；resize 與減少動態偏好完成並還原內容', () => {
   const page = boot();
-  page.$('#assembly-replay').click();
+  page.$('#header-replay').click();
   page.document.hidden = true;
   page.document.emit('visibilitychange');
   assert.equal(page.state(), 'paused');
@@ -249,50 +255,46 @@ await check('背景會暫停；resize 及減少動態偏好會完成並還原內
   assert.equal(page.state(), 'paused');
   page.context.emit('resize');
   readable(page);
-  page.$('#assembly-replay').click();
+  page.$('#header-replay').click();
   page.media.matches = true;
   page.media.emit('change');
   readable(page);
   assert.equal(page.$('#assembly-dock').hidden, true);
   assert.equal(page.$('#header-replay').hidden, true);
-  const reduced = boot({ seen: false, reduced: true });
-  assert.equal(reduced.$('#assembly-intro').open, false);
-  reduced.$('#assembly-replay').click();
+  const reduced = boot({ reduced: true });
+  reduced.$('#header-replay').click();
   readable(reduced);
 });
 
-await check('進站直接瀏覽及深連結維持可讀，跳過會聚焦主內容', () => {
-  const page = boot({ seen: false });
-  assert.equal(page.$('#assembly-intro').open, true);
-  assert.equal(page.document.activeElement, page.$('#assembly-start'));
-  page.$('#assembly-skip').click();
-  assert.equal(page.$('#assembly-intro').open, false);
-  assert.equal(page.document.activeElement, page.$('#main-content'));
-  readable(page);
-  const deep = boot({ seen: false, hash: '#contact' });
-  assert.equal(deep.$('#assembly-intro').open, false);
-  readable(deep);
+await check('進站與深連結都直接完整可讀，不儲存入口狀態', () => {
+  for (const hash of ['', '#contact']) {
+    const page = boot({ hash });
+    assert.equal(page.state(), 'ready');
+    assert.equal(page.$('#assembly-dock').hidden, true);
+    assert.equal(page.$('#assembly-intro'), null);
+    assert.equal(page.frames.size, 0);
+    readable(page);
+  }
+  assert.ok(!source.includes('sessionStorage'));
 });
 
-await check('進站開始可接續播放；立即跳過會取消延遲，避免遲來的自動組裝', () => {
-  const page = boot({ seen: false });
-  page.$('#assembly-start').click();
-  assert.equal(page.timers.size, 1);
-  page.$('#assembly-skip').click();
-  assert.equal(page.timers.size, 0);
-  page.flushTimers();
-  readable(page);
-  const start = boot({ seen: false });
-  start.$('#assembly-start').click();
-  start.flushTimers();
-  assert.equal(start.$('#assembly-intro').open, false);
-  assert.equal(start.state(), 'playing');
-  assert.equal(start.frames.size, 1);
-});
-
-await check('按鈕與連結的 Space 保留原生操作；文件 Space 僅切換一次', () => {
+await check('閱讀時空白鍵保留原生捲動；R 仍可選擇重播', () => {
   const page = boot();
-  page.$('#assembly-replay').click();
+  const event = page.key(' ', page.document.body, 'Space');
+  assert.ok(!event.defaultPrevented);
+  assert.equal(page.state(), 'ready');
+  readable(page);
+  page.key('r');
+  assert.equal(page.state(), 'playing');
+  page.$('#assembly-finish').click();
+  const after = page.key(' ', page.document.body, 'Space');
+  assert.ok(!after.defaultPrevented);
+  assert.equal(page.state(), 'finished');
+});
+
+await check('播放中按鈕與連結 Space 保留原生操作；文件 Space 僅切換一次', () => {
+  const page = boot();
+  page.$('#header-replay').click();
   for (const target of [page.$('#assembly-toggle'), page.$('.contact-link')]) {
     const event = page.key(' ', target, 'Space');
     assert.ok(!event.defaultPrevented);
@@ -303,15 +305,16 @@ await check('按鈕與連結的 Space 保留原生操作；文件 Space 僅切�
   assert.equal(page.state(), 'paused');
 });
 
-await check('已就位的電話及聯絡人連結被點擊時，先完成演出', () => {
+await check('已就位的電話與聯絡人連結被點擊時，先完成演出', () => {
   for (const selector of ['.contact-phone', '#save-contact']) {
     const page = boot();
-    page.$('#assembly-replay').click();
+    page.$('#header-replay').click();
     const target = page.$(selector);
-    for (let count = 0; count < 300 && target.inert; count++) page.tick(32);
+    for (let count = 0; count < 300 && target.inert; count++) page.tick(16);
     assert.equal(target.inert, false);
     assert.equal(page.state(), 'playing');
-    target.click();
+    const event = target.emit('click');
+    assert.ok(!event.defaultPrevented);
     assert.equal(page.state(), 'finished');
     readable(page);
   }

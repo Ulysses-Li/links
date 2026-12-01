@@ -1,18 +1,16 @@
 /*
  * 名片組裝演示｜原生 DOM + requestAnimationFrame。
- * 01 節點與設定  02 游標及排程  03 畫面與時間軸  04 播放控制  05 進站與事件。
- * 正常內容先完整呈現，訪客開始播放後才逐塊組裝；完成時清除暫時樣式。
+ * 01 節點與設定  02 游標及排程  03 畫面與時間軸  04 播放控制  05 事件。
+ * 直接顯示完整名片；訪客點「看組裝」才播放約三秒。完成後控制列收起。
  */
 (() => {
   'use strict';
 
-  // 01｜所有等待時間皆使用同一播放時鐘，暫停與倍速不另留計時器。
+  // 01｜所有等待共用一條播放時鐘；暫停不留下計時器或第二條動畫。
   const CONFIG = {
-    duration: 650,
-    preparation: 190,
-    reading: 260,
-    scrollDuration: 300,
-    speeds: [1, 1.5, 0.75],
+    totalDuration: 3000,
+    reading: 60,
+    groupWeights: { brand: 200, hello: 650, contact: 650, expertise: 500, links: 350, finale: 450, footer: 200 },
     agents: [
       { label: 'layout', color: '#087eaf' },
       { label: 'type', color: '#8a63c8' },
@@ -29,39 +27,28 @@
   const stage = $('#assembly-stage');
   const dock = $('#assembly-dock');
   const toggle = $('#assembly-toggle');
-  const replay = $('#assembly-replay');
   const finishButton = $('#assembly-finish');
-  const speedButton = $('#assembly-speed');
-  const followButton = $('#assembly-auto');
   const status = $('#assembly-status');
   const progressbar = $('#assembly-progress');
   const progress = progressbar?.querySelector('span');
   const count = $('#assembly-count');
-  const intro = $('#assembly-intro');
   const headerReplay = $('#header-replay');
   const layers = [...document.querySelectorAll('[data-build]')];
   const groups = [...document.querySelectorAll('[data-build-group]')];
-  if (!main || !stage || !dock || !toggle || !replay || !finishButton || !speedButton || !followButton || !status || !progress || !count || !layers.length) return;
+  if (!main || !stage || !dock || !toggle || !finishButton || !status || !progress || !count || !headerReplay || !layers.length) return;
 
   let agents = [];
   let tasks = [];
-  let sections = [];
   let state = 'ready';
-  let speed = 1;
-  let follow = true;
   let frame = 0;
   let elapsed = 0;
   let previousTime = 0;
-  let totalTime = 0;
-  let currentSection = null;
-  let scrollMotion = null;
-  let introTimer = 0;
   let lastDone = -1;
   let lastPercent = -1;
-  const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+  const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
-  // 02｜每個游標搭配獨立選框；同一個游標的任務不重疊。
+  // 02｜依最近群組分派節點，支援巢狀聯絡區；同一游標的任務不重疊。
   function createAgents() {
     stage.replaceChildren();
     agents = CONFIG.agents.slice(0, compact.matches ? 3 : 6).map((item, index) => {
@@ -80,37 +67,27 @@
 
   function plan() {
     tasks = [];
-    sections = [];
-    const stagger = Math.ceil(CONFIG.duration / agents.length) + 15;
+    const populated = groups.map(group => ({
+      group,
+      elements: layers.filter(layer => layer.closest('[data-build-group]') === group),
+      weight: CONFIG.groupWeights[group.dataset.buildGroup] || 350
+    })).filter(item => item.elements.length);
+    const weightTotal = populated.reduce((sum, item) => sum + item.weight, 0);
     let offset = 0;
-    for (const group of groups) {
-      const elements = layers.filter(layer => layer.closest('[data-build-group]') === group);
-      if (!elements.length) continue;
-      const buildStart = offset + CONFIG.preparation;
-      const buildEnd = buildStart + (elements.length - 1) * stagger + CONFIG.duration;
-      sections.push({ group, start: offset, end: buildEnd + CONFIG.reading });
-      elements.forEach((element, index) => tasks.push({ element, group, start: buildStart + index * stagger, end: buildStart + index * stagger + CONFIG.duration, agent: index % agents.length, done: false }));
-      offset = buildEnd + CONFIG.reading;
+    for (const { group, elements, weight } of populated) {
+      const budget = CONFIG.totalDuration * weight / weightTotal;
+      const available = Math.max(1, budget - Math.min(CONFIG.reading, budget * 0.2));
+      const duration = available / (1 + (elements.length - 1) / agents.length);
+      elements.forEach((element, index) => tasks.push({
+        element, group, duration, start: offset + index * duration / agents.length,
+        end: offset + index * duration / agents.length + duration,
+        agent: index % agents.length, done: false
+      }));
+      offset += budget;
     }
-    totalTime = sections.at(-1)?.end || 0;
   }
 
-  // 03｜選框與游標採 viewport 座標，畫面跟隨只在群組轉場開始時決定目的地。
-  function beginFollow(section) {
-    scrollMotion = null;
-    if (!follow || !section) return;
-    const top = section.group.getBoundingClientRect().top + scrollY - 96;
-    const target = clamp(top, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight));
-    scrollMotion = { from: scrollY, to: target, start: elapsed };
-  }
-
-  function updateFollow() {
-    if (!follow || !scrollMotion) return;
-    const value = clamp((elapsed - scrollMotion.start) / CONFIG.scrollDuration);
-    window.scrollTo({ top: scrollMotion.from + (scrollMotion.to - scrollMotion.from) * ease(value), behavior: 'instant' });
-    if (value === 1) scrollMotion = null;
-  }
-
+  // 03｜以 viewport 座標畫選框；不自動捲動，手機仍能自行閱讀與操作。
   function reveal(task, position) {
     if (task.done) return;
     task.element.style.opacity = String(ease((position - 0.3) / 0.65));
@@ -137,7 +114,7 @@
       agent.fromY = agent.y;
     }
     const box = task.element.getBoundingClientRect();
-    const position = clamp((elapsed - task.start) / CONFIG.duration);
+    const position = clamp((elapsed - task.start) / task.duration);
     const travel = ease(position / 0.42);
     const drawing = clamp((position - 0.25) / 0.55);
     const endX = box.left + Math.min(box.width, Math.max(0, innerWidth - box.left - 18)) * 0.9;
@@ -159,13 +136,19 @@
     reveal(task, position);
   }
 
-  function updateProgress() {
+  function updateControls() {
+    const playing = state === 'playing';
+    const running = playing || state === 'paused';
+    document.body.dataset.assemblyState = state;
+    dock.hidden = !running;
+    const message = { ready: '名片組裝', playing: '正在組裝', paused: '已暫停', finished: '組裝完成' }[state];
+    if (status.textContent !== message) status.textContent = message;
+    toggle.textContent = playing ? '暫停' : '繼續';
+    toggle.setAttribute('aria-label', playing ? '暫停名片組裝' : '繼續名片組裝');
+    toggle.setAttribute('aria-pressed', String(playing));
     const done = state === 'finished' ? layers.length : tasks.filter(task => task.done).length;
-    const percent = state === 'finished' ? 100 : Math.round(clamp(elapsed / (totalTime || 1)) * 100);
-    if (done !== lastDone) {
-      count.textContent = `${done} / ${layers.length}`;
-      lastDone = done;
-    }
+    const percent = state === 'finished' ? 100 : Math.round(clamp(elapsed / CONFIG.totalDuration) * 100);
+    if (done !== lastDone) { count.textContent = `${done} / ${layers.length}`; lastDone = done; }
     if (percent !== lastPercent) {
       progress.style.transform = `scaleX(${percent / 100})`;
       progressbar.setAttribute('aria-valuenow', String(percent));
@@ -173,53 +156,27 @@
     }
   }
 
-  function updateControls() {
-    const playing = state === 'playing';
-    document.body.dataset.assemblyState = state;
-    const message = { ready: '名片組裝', playing: '正在組裝', paused: '已暫停', finished: '組裝完成' }[state];
-    if (status.textContent !== message) status.textContent = message;
-    toggle.textContent = playing ? '暫停' : state === 'paused' ? '繼續' : '播放';
-    toggle.setAttribute('aria-label', playing ? '暫停名片組裝' : state === 'paused' ? '繼續名片組裝' : '播放名片組裝');
-    toggle.setAttribute('aria-pressed', String(playing));
-    followButton.textContent = follow ? '跟隨開' : '跟隨關';
-    followButton.setAttribute('aria-pressed', String(follow));
-    followButton.setAttribute('aria-label', follow ? '關閉畫面跟隨' : '開啟畫面跟隨');
-    speedButton.textContent = `${speed}×`;
-    speedButton.setAttribute('aria-label', `動畫速度 ${speed} 倍，點擊切換`);
-    updateProgress();
-  }
-
   function tick(now) {
     frame = 0;
     if (state !== 'playing') return;
-    elapsed += Math.min(64, now - previousTime) * speed;
+    elapsed += Math.min(64, now - previousTime);
     previousTime = now;
-    const section = sections.find(item => elapsed >= item.start && elapsed < item.end);
-    if (section && section !== currentSection) {
-      currentSection = section;
-      beginFollow(section);
-    }
-    updateFollow();
-    for (const task of tasks) {
-      if (!task.done && elapsed >= task.end) reveal(task, 1);
-    }
+    for (const task of tasks) if (!task.done && elapsed >= task.end) reveal(task, 1);
     for (let index = 0; index < agents.length; index++) {
-      const task = tasks.find(item => item.agent === index && elapsed >= item.start && elapsed < item.end);
-      moveAgent(agents[index], task);
+      moveAgent(agents[index], tasks.find(item => item.agent === index && elapsed >= item.start && elapsed < item.end));
     }
-    updateProgress();
-    if (elapsed >= totalTime) finish();
+    updateControls();
+    if (elapsed >= CONFIG.totalDuration) finish();
     else frame = requestAnimationFrame(tick);
   }
 
-  // 04｜結束或跳過皆還原全部內容，不把訪客留在半透明或 inert 的名片上。
+  // 04｜完成或略過均還原內容，收起控制列；避免焦點留在已隱藏的按鈕。
   function finish({ focus = false } = {}) {
+    const dockHadFocus = dock.contains(document.activeElement);
     cancelAnimationFrame(frame);
     frame = 0;
     state = 'finished';
-    elapsed = totalTime;
-    scrollMotion = null;
-    currentSection = null;
+    elapsed = CONFIG.totalDuration;
     document.body.classList.remove('is-assembling');
     document.documentElement.classList.remove('assembly-playing');
     layers.forEach(layer => {
@@ -233,6 +190,7 @@
     });
     updateControls();
     if (focus) main.focus({ preventScroll: true });
+    else if (dockHadFocus) headerReplay.focus({ preventScroll: true });
   }
 
   function start() {
@@ -241,8 +199,6 @@
     createAgents();
     plan();
     elapsed = 0;
-    currentSection = null;
-    scrollMotion = null;
     layers.forEach(layer => {
       layer.style.opacity = '0';
       layer.inert = true;
@@ -250,11 +206,10 @@
     });
     document.body.classList.add('is-assembling');
     document.documentElement.classList.add('assembly-playing');
-    window.scrollTo({ top: 0, behavior: 'instant' });
     state = 'playing';
+    updateControls();
     toggle.focus({ preventScroll: true });
     previousTime = performance.now();
-    updateControls();
     if (document.hidden) pause();
     else frame = requestAnimationFrame(tick);
   }
@@ -274,78 +229,23 @@
       previousTime = performance.now();
       updateControls();
       frame = requestAnimationFrame(tick);
-    } else start();
-  }
-
-  function setFollow(value) {
-    follow = Boolean(value);
-    if (follow) beginFollow(currentSection);
-    else scrollMotion = null;
-    updateControls();
-  }
-
-  // 05｜同一分頁只顯示一次入口，原生 dialog 管理焦點及背景互動。
-  function setUpIntro() {
-    if (!intro || typeof intro.showModal !== 'function' || media.matches || (location.hash && location.hash !== '#home')) return;
-    const storageKey = 'cwli-card-assembly-seen-v1';
-    try { if (sessionStorage.getItem(storageKey) === '1') return; }
-    catch { /* 儲存受限時仍可直接使用這次入口。 */ }
-    const begin = $('#assembly-start');
-    const skip = $('#assembly-skip');
-    if (!begin || !skip) return;
-    function leave(assemble = false, focus = true) {
-      if (!intro.open) return;
-      clearTimeout(introTimer);
-      introTimer = 0;
-      intro.close();
-      intro.classList.remove('is-departing');
-      try { sessionStorage.setItem(storageKey, '1'); }
-      catch { /* 儲存失敗不影響本次操作。 */ }
-      if (assemble && !media.matches) start();
-      else if (focus) main.focus({ preventScroll: true });
     }
-    begin.addEventListener('click', () => {
-      if (intro.classList.contains('is-departing')) return;
-      intro.classList.add('is-departing');
-      introTimer = setTimeout(() => leave(true), 250);
-    });
-    skip.addEventListener('click', () => leave());
-    intro.addEventListener('cancel', event => { event.preventDefault(); leave(); });
-    intro.addEventListener('keydown', event => {
-      if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('button,a')) return;
-      event.preventDefault();
-      begin.click();
-    });
-    window.addEventListener('hashchange', () => { if (location.hash && location.hash !== '#home') leave(false, false); });
-    media.addEventListener('change', () => { if (media.matches) leave(); });
-    try { intro.showModal(); }
-    catch { return; }
-    begin.focus({ preventScroll: true });
   }
 
+  // 05｜閱讀時不攔截空白鍵捲動；播放時保留暫停、略過與原生連結。
   toggle.addEventListener('click', togglePlayback);
-  replay.addEventListener('click', start);
-  headerReplay?.addEventListener('click', start);
+  headerReplay.addEventListener('click', start);
   finishButton.addEventListener('click', () => finish({ focus: true }));
-  speedButton.addEventListener('click', () => {
-    speed = CONFIG.speeds[(CONFIG.speeds.indexOf(speed) + 1) % CONFIG.speeds.length];
-    updateControls();
-  });
-  followButton.addEventListener('click', () => setFollow(!follow));
   document.addEventListener('keydown', event => {
-    if (intro?.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
-    if (event.code === 'Space') {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    const running = state === 'playing' || state === 'paused';
+    if (event.code === 'Space' && running) {
       if (event.target.closest('button,a')) return;
       event.preventDefault();
       togglePlayback();
-    } else if (event.key.toLowerCase() === 'r') start();
-    else if (event.key.toLowerCase() === 'a') setFollow(!follow);
-    else if (event.key === 'Escape' && (state === 'playing' || state === 'paused')) finish({ focus: true });
-    else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key) && (state === 'playing' || state === 'paused')) setFollow(false);
+    } else if (event.key.toLowerCase() === 'r' && !event.target.closest('button,a')) start();
+    else if (event.key === 'Escape' && running) finish({ focus: true });
   });
-  window.addEventListener('wheel', () => { if (state === 'playing' || state === 'paused') setFollow(false); }, { passive: true });
-  window.addEventListener('touchstart', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); }, { passive: true });
-  document.addEventListener('focusin', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); });
   document.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
     if (state === 'playing' || state === 'paused') finish();
   }));
@@ -355,11 +255,8 @@
   });
   media.addEventListener('change', () => {
     if (media.matches) finish({ focus: dock.contains(document.activeElement) });
-    dock.hidden = media.matches;
-    if (headerReplay) headerReplay.hidden = media.matches;
+    headerReplay.hidden = media.matches;
   });
-  dock.hidden = media.matches;
-  if (headerReplay) headerReplay.hidden = media.matches;
+  headerReplay.hidden = media.matches;
   updateControls();
-  setUpIntro();
 })();

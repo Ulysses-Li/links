@@ -13,12 +13,10 @@
   // 01｜以文字節點同步資料，照片沿用原始名片檔案。
   $('#profile-name').textContent = profile.name;
   $('.role').textContent = profile.role;
-  $('.specialties').textContent = profile.specialties;
   $('.intro').textContent = profile.intro;
   $('.avatar').src = profile.portrait;
   $('.avatar').alt = profile.name;
   $('.wordmark-name').textContent = profile.name;
-  $('.intro-owner').textContent = profile.name;
   document.title = `${profile.name}｜個人名片`;
 
   // 02｜網址限 HTTPS、電話與 Email；未填寫的入口不輸出。

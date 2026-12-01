@@ -5,7 +5,7 @@ window.CARD_PROFILE = {
   familyName: 'Li',
   role: '產品管理部工程師',
   specialties: 'CNC / CAM · Tooling · Web · AI',
-  intro: '從加工現場、刀具應用，到數位工具。很高興有機會和你交流。',
+  intro: '從加工現場、刀具應用，到數位工具，歡迎和我交流。',
   portrait: 'assets/portrait.jpg',
   email: 'louis962911@gmail.com',
   phone: '+886976811888',
