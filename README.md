@@ -1,6 +1,8 @@
 # Louis Li 個人電子名片
 
-這是獨立的初次社交名片，網址為 https://links.cwli.dev/。維護版次 1.0.0（2026-12-01）。本機專案在 `C:\Users\Louis\Desktop\links`，預覽為 http://127.0.0.1:5502/index.html。
+這是獨立的初次社交名片，網址為 https://links.cwli.dev/。維護版次 1.0.1（2026-12-01）。本機專案在 `C:\Users\Louis\Desktop\links`，預覽為 http://127.0.0.1:5502/index.html。
+
+1.0.1 暫時移除作品集與技術筆記入口，主要行動為聯絡方式及儲存聯絡人。
 
 | 想修改的內容 | 檔案 |
 | --- | --- |

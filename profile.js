@@ -10,7 +10,6 @@ window.CARD_PROFILE = {
   email: 'louis962911@gmail.com',
   phone: '+886976811888',
   website: 'https://links.cwli.dev/',
-  portfolio: 'https://lab.cwli.dev/',
   contacts: [
     { label: '打電話', icon: 'telephone-fill', kind: 'phone' },
     { label: '加 LINE', href: 'https://line.me/ti/p/P0eXqNnDh-', icon: 'line', kind: 'line' },

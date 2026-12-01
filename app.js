@@ -40,7 +40,6 @@
     const href = safeURL(item.href);
     return href ? `<a class="more-link" href="${escape(href)}"${external(href)}><strong>${escape(item.title)}</strong><span>${escape(item.description)}</span></a>` : '';
   }).join('');
-  document.querySelectorAll('[data-portfolio]').forEach(link => { link.href = safeURL(profile.portfolio); });
   $('.footer-email').href = safeURL('mailto:' + profile.email);
   $('.footer-email').textContent = profile.email;
 
