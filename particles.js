@@ -34,6 +34,7 @@
   let previousTime = 0;
   let visible = false;
   let playing = !reducedMotion.matches;
+  let assembling = document.body.classList.contains('is-assembling');
 
   // 02｜在離屏畫布取樣文字像素，使用本機字型即可產生目標座標。
   function sampleWord(word, budget) {
@@ -178,7 +179,7 @@
   function syncPlayback() {
     cancelAnimationFrame(frame);
     frame = 0;
-    const running = playing && visible && !document.hidden && particles.length > 0;
+    const running = playing && visible && !document.hidden && !assembling && particles.length > 0;
     panel.dataset.state = playing ? (running ? 'playing' : 'offscreen') : 'paused';
     toggle.textContent = playing ? '暫停' : '播放';
     toggle.setAttribute('aria-label', playing ? '暫停招呼動畫' : '播放招呼動畫');
@@ -217,6 +218,12 @@
     syncPlayback();
   });
   document.addEventListener('visibilitychange', syncPlayback);
+  new MutationObserver(() => {
+    const active = document.body.classList.contains('is-assembling');
+    if (active === assembling) return;
+    assembling = active;
+    syncPlayback();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     syncPlayback();

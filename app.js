@@ -18,6 +18,7 @@
   $('.avatar').src = profile.portrait;
   $('.avatar').alt = profile.name;
   $('.wordmark-name').textContent = profile.name;
+  $('.intro-owner').textContent = profile.name;
   document.title = `${profile.name}｜個人名片`;
 
   // 02｜網址限 HTTPS、電話與 Email；未填寫的入口不輸出。
@@ -33,12 +34,12 @@
   $('#contact-links').innerHTML = profile.contacts.map(contact => {
     const href = safeURL(contactURLs[contact.kind] || contact.href);
     if (!href) return '';
-    return `<a class="contact-link contact-${escape(contact.kind)}" href="${escape(href)}"${external(href)}><img src="assets/icons/${escape(contact.icon)}.svg" width="24" height="24" alt=""><span>${escape(contact.label)}</span></a>`;
+    return `<a class="contact-link contact-${escape(contact.kind)}" href="${escape(href)}"${external(href)} data-build><img src="assets/icons/${escape(contact.icon)}.svg" width="24" height="24" alt=""><span>${escape(contact.label)}</span></a>`;
   }).join('');
-  $('#expertise-list').innerHTML = profile.expertise.map(item => `<article class="expertise-card"><img src="assets/icons/${escape(item.icon)}.svg" width="22" height="22" alt=""><h3>${escape(item.title)}</h3><p>${escape(item.text)}</p></article>`).join('');
+  $('#expertise-list').innerHTML = profile.expertise.map(item => `<article class="expertise-card" data-build><img src="assets/icons/${escape(item.icon)}.svg" width="22" height="22" alt=""><h3>${escape(item.title)}</h3><p>${escape(item.text)}</p></article>`).join('');
   $('#more-links').innerHTML = profile.links.map(item => {
     const href = safeURL(item.href);
-    return href ? `<a class="more-link" href="${escape(href)}"${external(href)}><strong>${escape(item.title)}</strong><span>${escape(item.description)}</span></a>` : '';
+    return href ? `<a class="more-link" href="${escape(href)}"${external(href)} data-build><strong>${escape(item.title)}</strong><span>${escape(item.description)}</span></a>` : '';
   }).join('');
   $('.footer-email').href = safeURL('mailto:' + profile.email);
   $('.footer-email').textContent = profile.email;
