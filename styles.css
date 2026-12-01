@@ -1,0 +1,296 @@
+/* 電子名片｜01 基本色彩 02 首屏與聯絡 03 互動招呼 04 延伸資訊 05 桌面。 */
+:root {
+  color-scheme: light;
+  --ink: #17314b;
+  --muted: #57718a;
+  --blue: #087ba9;
+  --line: #dcecf7;
+  --body: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: #edf7ff;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 9% 2%, #b9eaff80, transparent 42%),
+    radial-gradient(ellipse at 100% 44%, #e4dcff65, transparent 46%),
+    #edf7ff;
+  font: 16px/1.75 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+p, h1, h2, h3 { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { color: inherit; font: inherit; cursor: pointer; }
+a, button { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, button:focus-visible {
+  outline: 3px solid #1796ce;
+  outline-offset: 4px;
+}
+::selection { color: #063c58; background: #b9e9ff; }
+
+.page-shell {
+  width: min(960px, calc(100% - 32px));
+  margin: 0 auto;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 80px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.wordmark img { flex: 0 0 32px; border-radius: 9px; }
+.wordmark span { display: grid; line-height: 1.35; }
+.wordmark-name { font-size: 16px; font-weight: 700; }
+.wordmark small { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid #c5e2f4;
+  border-radius: 12px;
+  padding: 6px 16px;
+  color: #086e9b;
+  background: #ffffff85;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.business-card {
+  border: 1px solid #ffffff;
+  border-radius: 26px;
+  padding: 26px 22px 22px;
+  background: #ffffffeb;
+  box-shadow: 0 18px 64px #5486ae15, 0 2px 8px #5486ae08;
+}
+
+/* 姓名與照片優先，聯絡入口緊接在自介下方。 */
+.hero {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.hero-photo { padding-top: 8px; }
+.avatar {
+  width: 76px;
+  height: 76px;
+  border: 4px solid #fff;
+  border-radius: 24px;
+  object-fit: cover;
+  object-position: 50% 45%;
+  box-shadow: 0 0 0 1px #d7ebf6, 0 8px 20px #4c92bd1c;
+}
+
+.photo-caption { display: none; }
+.hero-copy { min-width: 0; }
+.kicker { color: var(--blue); font-size: 14px; font-weight: 600; }
+.hero h1 {
+  margin: 2px 0 3px;
+  font-size: clamp(32px, 8.5vw, 42px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+
+.role { font-size: 16px; font-weight: 600; }
+.specialties { margin-top: 7px; color: #3e7c9e; font-size: 14px; line-height: 1.6; }
+.intro { margin-top: 12px; color: var(--muted); font-size: 16px; line-height: 1.8; }
+.contact-section { margin-top: 24px; }
+.contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.contact-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  border: 1px solid #d1e8f8;
+  border-radius: 15px;
+  padding: 12px 8px;
+  color: #076995;
+  background: #eff8ff;
+  font-size: 16px;
+  font-weight: 650;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.contact-link img { flex: 0 0 22px; width: 22px; height: 22px; opacity: .78; }
+.contact-line { color: #217b58; border-color: #d6efe0; background: #effaf4; }
+.contact-email { color: #5964a5; border-color: #e2e5f8; background: #f4f5ff; }
+.contact-instagram { color: #8b5891; border-color: #eddff2; background: #fbf4fc; }
+.primary-actions { display: grid; gap: 10px; margin-top: 16px; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 11px 16px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.button[hidden] { display: none; }
+.button.primary { color: #fff; background: #087fae; box-shadow: 0 6px 16px #0a87b521; }
+.button.primary img { filter: invert(1); }
+.button.secondary { border-color: #d4e9f6; color: #176e98; background: #fff; }
+.card-divider { height: 1px; margin: 27px 0; background: var(--line); }
+
+/* 招呼畫布保持輕巧，控制按鈕不遮住聯絡入口。 */
+.connection-panel {
+  border: 1px solid #dcecf7;
+  border-radius: 19px;
+  padding: 13px 14px 12px;
+  background: linear-gradient(135deg, #eff9ff, #f7f6ff);
+}
+
+.particle-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+#particle-label { color: #3c789a; font: 600 12px/1.5 Consolas, monospace; letter-spacing: .08em; }
+.particle-controls { display: flex; flex-wrap: wrap; gap: 4px; }
+.particle-controls[hidden] { display: none; }
+.particle-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #d3e5f2;
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: #44718e;
+  background: #ffffffad;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.particle-stage { position: relative; height: 132px; overflow: hidden; touch-action: pan-y; }
+.particle-stage canvas { display: block; width: 100%; height: 100%; }
+.particle-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2b85b5;
+  font-size: clamp(42px, 14vw, 72px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.05em;
+  pointer-events: none;
+}
+
+.connection-panel.is-ready .particle-fallback { visibility: hidden; }
+.particle-caption { color: #65849b; text-align: center; font-size: 12px; line-height: 1.7; }
+
+/* 專長與其他入口採緊湊卡片，方便繼續認識。 */
+.details-section, .links-section { margin-top: 28px; }
+.business-card h2 { margin-bottom: 14px; font-size: 18px; font-weight: 700; line-height: 1.5; }
+.expertise-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.expertise-card {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: 9px 8px;
+  border: 1px solid #e1edf5;
+  border-radius: 15px;
+  padding: 16px 13px;
+  background: #f8fcff;
+}
+
+.expertise-card img { width: 22px; height: 22px; opacity: .6; }
+.expertise-card h3 { font-size: 16px; font-weight: 650; line-height: 1.5; }
+.expertise-card p { grid-column: 1 / -1; color: var(--muted); font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.more-links { display: grid; gap: 9px; }
+.more-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  min-height: 62px;
+  border: 1px solid #dcebf6;
+  border-radius: 13px;
+  padding: 12px 16px;
+  background: #fff;
+}
+
+.more-link strong { color: #226e97; font-size: 16px; font-weight: 650; }
+.more-link span { color: var(--muted); font-size: 14px; }
+.card-footer { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 22px; text-align: center; }
+.card-footer p { color: #6b8194; font-size: 14px; }
+.footer-email { display: inline-flex; align-items: center; min-height: 44px; color: #3b789a; font-size: 14px; overflow-wrap: anywhere; }
+
+@media (hover: hover) {
+  .contact-link:hover { transform: translateY(-2px); border-color: #8bc9e8; box-shadow: 0 7px 18px #4288b217; }
+  .header-link:hover, .button.secondary:hover, .more-link:hover, .particle-controls button:hover { border-color: #98cce6; background: #f0faff; }
+  .button.primary:hover { background: #086e9c; }
+}
+
+@media (min-width: 640px) {
+  .page-shell { width: min(960px, calc(100% - 64px)); padding-bottom: 48px; }
+  .card-header { min-height: 98px; }
+  .business-card { border-radius: 30px; padding: 42px; }
+  .hero { grid-template-columns: 128px minmax(0, 1fr); gap: 30px; align-items: center; }
+  .hero-photo { padding-top: 0; }
+  .avatar { width: 128px; height: 128px; border-radius: 34px; }
+  .photo-caption { display: block; margin-top: 14px; color: #7095ae; font-size: 11px; line-height: 1.5; letter-spacing: .1em; text-align: center; }
+  .hero h1 { font-size: 48px; }
+  .intro { max-width: 48ch; margin-top: 12px; }
+  .contact-section { margin-top: 30px; }
+  .contact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .contact-link { flex-direction: column; gap: 8px; min-height: 94px; padding: 14px 8px; }
+  .primary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-divider { margin: 30px 0; }
+  .connection-panel { padding: 14px 22px; }
+  .particle-stage { height: 160px; }
+  .details-section, .links-section { margin-top: 32px; }
+  .expertise-grid { gap: 12px; }
+  .expertise-card { padding: 18px; }
+  .more-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .more-link { display: grid; gap: 4px; min-height: 82px; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-align: left; }
+}
+
+@media (max-width: 359px) {
+  .page-shell { width: calc(100% - 24px); }
+  .business-card { padding: 22px 16px 18px; border-radius: 22px; }
+  .hero { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; }
+  .avatar { width: 62px; height: 62px; border-radius: 21px; border-width: 3px; }
+  .hero h1 { font-size: 32px; }
+  .specialties { font-size: 13px; }
+  .contact-grid { gap: 8px; }
+  .contact-link { gap: 8px; font-size: 16px; }
+  .contact-link img { width: 20px; height: 20px; flex-basis: 20px; }
+  .particle-stage { height: 120px; }
+  .expertise-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .contact-link { transition: none; }
+}
