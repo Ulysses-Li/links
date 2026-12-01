@@ -51,7 +51,6 @@
   let frame = 0;
   let elapsed = 0;
   let previousTime = 0;
-  let lastDone = -1;
   let lastPercent = -1;
   const clamp = value => Math.max(0, Math.min(1, value));
   const glide = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
@@ -196,15 +195,15 @@
     document.body.dataset.assemblySection = currentSection?.group.dataset.buildGroup || '';
     const message = { ready: '名片組裝', playing: label, paused: '已暫停', finished: '組裝完成' }[state];
     if (status.textContent !== message) status.textContent = message;
-    toggle.textContent = playing ? '暫停' : '繼續';
     toggle.setAttribute('aria-label', playing ? '暫停名片組裝' : '繼續名片組裝');
+    toggle.setAttribute('title', playing ? '暫停名片組裝' : '繼續名片組裝');
     toggle.setAttribute('aria-pressed', String(playing));
     followButton.setAttribute('aria-pressed', String(following));
     followButton.setAttribute('aria-label', following ? '關閉畫面跟隨' : '開啟畫面跟隨');
-    const done = state === 'finished' ? layers.length : tasks.filter(task => task.done).length;
+    followButton.setAttribute('title', following ? '關閉畫面跟隨' : '開啟畫面跟隨');
     const percent = state === 'finished' ? 100 : Math.round(clamp(elapsed / (totalTime || 1)) * 100);
-    if (done !== lastDone) { count.textContent = `${done} / ${layers.length}`; lastDone = done; }
     if (percent !== lastPercent) {
+      count.textContent = `${percent}%`;
       progress.style.transform = `scaleX(${percent / 100})`;
       progressbar.setAttribute('aria-valuenow', String(percent));
       lastPercent = percent;

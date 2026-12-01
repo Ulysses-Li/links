@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-version="2.3.1">
+<html lang="zh-Hant" data-version="2.4.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,18 +8,18 @@
   <title>Louis Li｜個人名片</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="icon" href="assets/app-icon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.3.1">
-  <link rel="manifest" href="site.webmanifest?v=2.3.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.4.0">
+  <link rel="manifest" href="site.webmanifest?v=2.4.0">
   <meta name="apple-mobile-web-app-title" content="Louis Li">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="styles.css?v=2.3.1">
-  <link rel="stylesheet" href="arrival.css?v=2.3.1">
-  <script src="profile.js?v=2.3.1" defer></script>
-  <script src="app.js?v=2.3.1" defer></script>
-  <script src="particles.js?v=2.3.1" defer></script>
-  <script src="assembly.js?v=2.3.1" defer></script>
-  <script src="arrival.js?v=2.3.1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2.4.0">
+  <link rel="stylesheet" href="arrival.css?v=2.4.0">
+  <script src="profile.js?v=2.4.0" defer></script>
+  <script src="app.js?v=2.4.0" defer></script>
+  <script src="particles.js?v=2.4.0" defer></script>
+  <script src="assembly.js?v=2.4.0" defer></script>
+  <script src="arrival.js?v=2.4.0" defer></script>
 </head>
 <body>
   <!-- 01｜開場倒數後自動接續組裝；不使用 JavaScript 時仍可閱讀名片。 -->
@@ -106,12 +106,17 @@
   <!-- 06｜僅播放期間出現，結束後收起，避免遮住名片內容。 -->
   <div id="assembly-stage" class="assembly-stage" aria-hidden="true"></div>
   <aside id="assembly-dock" class="assembly-dock" aria-label="名片組裝控制" hidden>
-    <div class="assembly-summary assembly-meta"><span id="assembly-status" role="status" aria-live="polite">準備組裝</span><span id="assembly-count"></span></div>
-    <div id="assembly-progress" class="assembly-progress" role="progressbar" aria-label="名片組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    <button id="assembly-toggle" class="assembly-play" type="button" aria-label="暫停名片組裝" aria-pressed="true" title="暫停名片組裝">
+      <svg class="pause-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <svg class="play-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+    </button>
+    <div class="assembly-track">
+      <div class="assembly-caption"><span id="assembly-status" role="status" aria-live="polite">準備組裝</span><span id="assembly-count">0%</span></div>
+      <div id="assembly-progress" class="assembly-progress" role="progressbar" aria-label="名片組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    </div>
     <div class="assembly-controls">
-      <button id="assembly-toggle" type="button" aria-label="暫停名片組裝">暫停</button>
-      <button id="assembly-follow" type="button" aria-label="關閉畫面跟隨" aria-pressed="true">跟隨</button>
-      <button id="assembly-finish" type="button" aria-label="略過動畫並顯示整張名片">略過</button>
+      <button id="assembly-follow" class="assembly-follow" type="button" aria-label="關閉畫面跟隨" aria-pressed="true" title="關閉畫面跟隨"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg><span class="control-label">跟隨</span></button>
+      <button id="assembly-finish" class="assembly-skip" type="button" aria-label="略過動畫並顯示整張名片" title="略過動畫，直接看名片"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg><span class="control-label">略過</span></button>
     </div>
   </aside>
 </body>

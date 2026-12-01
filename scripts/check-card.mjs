@@ -345,7 +345,10 @@ await check('上一區完成並留出閱讀時間，才開始下一區；巢狀�
     const done = page.layers.filter(node => !node.inert).length;
     if (done > previousDone) lastCompletion = page.now();
     previousDone = done;
-    countMaximum = Math.max(countMaximum, Number(page.$('#assembly-count').textContent.split('/')[0]));
+    countMaximum = Math.max(countMaximum, done);
+    const shownPercent = Number.parseInt(page.$('#assembly-count').textContent, 10);
+    assert.ok(shownPercent >= 0 && shownPercent <= 100, '顯示進度應介於 0% 與 100%');
+    assert.equal(String(shownPercent), page.$('#assembly-progress').getAttribute('aria-valuenow'));
     if (section && section !== previous) {
       if (previous) {
         const group = groups.find(node => node.dataset.buildGroup === previous);
